@@ -15,6 +15,8 @@ func Register(session commandSession, appID string) error {
 		poll.GetClassicPollCommand(),
 		poll.EndMessageCommand(),
 		poll.EndSlashCommand(),
+		poll.DeleteMessageCommand(),
+		poll.DeleteSlashCommand(),
 	}
 	for _, command := range commands {
 		_, err := session.ApplicationCommandCreate(appID, "", command)
