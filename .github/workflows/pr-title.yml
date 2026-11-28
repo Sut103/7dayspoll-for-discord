@@ -10,7 +10,7 @@ jobs:
   conventional-commits:
     runs-on: ubuntu-latest
     steps:
-      - name: Check Conventional Commits format
+      - name: Check PR title
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
