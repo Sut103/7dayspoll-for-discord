@@ -298,3 +298,145 @@ func TestAutocomplete_MissingOption(t *testing.T) {
 		t.Errorf("choices = %v, want none", choiceNames(got))
 	}
 }
+
+func creatorPollMessage(id, title, creatorID string) *discordgo.Message {
+	message := botPollMessage(id, title)
+	message.InteractionMetadata = &discordgo.MessageInteractionMetadata{User: &discordgo.User{ID: creatorID}}
+	return message
+}
+
+func TestDeleteAutocomplete_OnlyExecutorsUnfinishedPolls(t *testing.T) {
+	own := creatorPollMessage("300000000000000001", "自分の投票", testCreatorID)
+
+	others := creatorPollMessage("300000000000000002", "他人の投票", "someone-else")
+
+	ended := creatorPollMessage("300000000000000003", "終了済み", testCreatorID)
+	ended.Poll.Results = &discordgo.PollResults{Finalized: true}
+
+	otherApp := creatorPollMessage("300000000000000004", "他アプリの投票", testCreatorID)
+	otherApp.Author = &discordgo.User{ID: "other-app"}
+
+	unknownCreator := botPollMessage("300000000000000005", "作成者不明")
+
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{own, others, ended, otherApp, unknownCreator}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.deleteAutocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+
+	choices := autocompleteChoices(t, fake)
+	if len(choices) != 1 {
+		t.Fatalf("choices = %v, want only the executor's own unfinished poll", choiceNames(choices))
+	}
+	if choices[0].Name != "自分の投票" || choices[0].Value != "300000000000000001" {
+		t.Errorf("choice = %+v, want the executor's poll", choices[0])
+	}
+}
+
+func TestDeleteAutocomplete_FiltersByQuery(t *testing.T) {
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		creatorPollMessage("300000000000000001", "Sprint Planning", testCreatorID),
+		creatorPollMessage("300000000000000002", "忘年会の日程", testCreatorID),
+		creatorPollMessage("300000000000000003", "sprint retro", "someone-else"),
+	}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.deleteAutocomplete(fake, newAutocompleteInteraction("SPRINT"), testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+
+	choices := autocompleteChoices(t, fake)
+	if len(choices) != 1 || choices[0].Name != "Sprint Planning" {
+		t.Errorf("choices = %v, want only the executor's matching poll", choiceNames(choices))
+	}
+}
+
+func TestDeleteAutocomplete_DirectMessageExecutor(t *testing.T) {
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		creatorPollMessage(testPollMessageID, "予定調整", testCreatorID),
+	}}
+	interaction := newAutocompleteInteraction("")
+	interaction.Member = nil
+	interaction.User = &discordgo.User{ID: testCreatorID}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.deleteAutocomplete(fake, interaction, testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+
+	if got := autocompleteChoices(t, fake); len(got) != 1 {
+		t.Errorf("choices = %v, want the executor's poll", choiceNames(got))
+	}
+}
+
+func TestDeleteAutocomplete_UnknownExecutorGetsNoChoices(t *testing.T) {
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		botPollMessage(testPollMessageID, "作成者不明"),
+		creatorPollMessage("300000000000000001", "他人の投票", "someone-else"),
+	}}
+	interaction := newAutocompleteInteraction("")
+	interaction.Member = nil
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.deleteAutocomplete(fake, interaction, testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+
+	if got := autocompleteChoices(t, fake); len(got) != 0 {
+		t.Errorf("choices = %v, want none without an executor ID", choiceNames(got))
+	}
+}
+
+func TestDeleteAutocomplete_SharesCacheWithPollEnd(t *testing.T) {
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		creatorPollMessage(testPollMessageID, "予定調整", testCreatorID),
+	}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.autocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("autocomplete returned unexpected error: %v", err)
+	}
+	if err := cache.deleteAutocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+
+	fetches := 0
+	for _, call := range fake.calls {
+		if call == "ChannelMessages" {
+			fetches++
+		}
+	}
+	if fetches != 1 {
+		t.Errorf("ChannelMessages was called %d times, want 1 shared fetch", fetches)
+	}
+}
+
+func TestDeleteAutocomplete_ChannelMessagesError(t *testing.T) {
+	fake := &fakePollSession{channelMessagesErr: errors.New("channel messages failed")}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.deleteAutocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+
+	if got := autocompleteChoices(t, fake); len(got) != 0 {
+		t.Errorf("choices = %v, want none when the fetch fails", choiceNames(got))
+	}
+}
+
+func TestAutocomplete_PollEndOffersPollsOfAnyCreator(t *testing.T) {
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		creatorPollMessage("300000000000000001", "自分の投票", testCreatorID),
+		creatorPollMessage("300000000000000002", "他人の投票", "someone-else"),
+	}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.autocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("autocomplete returned unexpected error: %v", err)
+	}
+
+	if got := autocompleteChoices(t, fake); len(got) != 2 {
+		t.Errorf("choices = %v, want both polls", choiceNames(got))
+	}
+}
