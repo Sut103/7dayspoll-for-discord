@@ -189,17 +189,13 @@ func setScheduleField(input *scheduleInput, field, value string) {
 	}
 }
 
-// discordgo decodes submitted components as pointers; values are accepted too for hand-built data.
+// discordgo decodes submitted components as pointers.
 func collectModalInputs(input *scheduleInput, components []discordgo.MessageComponent) {
 	for _, component := range components {
 		switch component := component.(type) {
 		case *discordgo.ActionsRow:
 			collectModalInputs(input, component.Components)
-		case discordgo.ActionsRow:
-			collectModalInputs(input, component.Components)
 		case *discordgo.TextInput:
-			setScheduleField(input, component.CustomID, component.Value)
-		case discordgo.TextInput:
 			setScheduleField(input, component.CustomID, component.Value)
 		}
 	}

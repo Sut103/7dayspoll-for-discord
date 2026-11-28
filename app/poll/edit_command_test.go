@@ -408,23 +408,6 @@ func TestHandleEditModal_UpdatesEvent(t *testing.T) {
 	}
 }
 
-func TestHandleEditModal_AcceptsComponentValues(t *testing.T) {
-	fake := newEditSession()
-	interaction := editModalInteraction("", "", "")
-	interaction.Data = discordgo.ModalSubmitInteractionData{
-		CustomID: "poll-edit:" + testPollMessageID,
-		Components: []discordgo.MessageComponent{
-			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.TextInput{CustomID: "start-time", Value: "18:30"}}},
-		},
-	}
-
-	if err := handleEditModal(fake, interaction, testBotUserID, editNow); err != nil {
-		t.Fatalf("handleEditModal returned unexpected error: %v", err)
-	}
-
-	assertEventEdited(t, fake, time.Date(2026, time.December, 10, 18, 30, 0, 0, time.Local), editCurrentEnd)
-}
-
 func TestHandleEditModal_BlankFieldsKeepCurrentValues(t *testing.T) {
 	tests := []struct {
 		name                     string
