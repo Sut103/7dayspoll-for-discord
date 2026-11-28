@@ -43,32 +43,18 @@ func DeleteSlashCommand() *discordgo.ApplicationCommand {
 
 func DeleteFromMessage(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
 	i18n := GetI18n(interaction.Locale)
-	data := interaction.ApplicationCommandData()
-
-	var message *discordgo.Message
-	if data.Resolved != nil {
-		message = data.Resolved.Messages[data.TargetID]
-	}
+	message, failure := targetFromMessageCommand(interaction, i18n)
 	if message == nil {
-		return respondEphemeral(session, interaction, i18n.PollEndTargetNotFound)
+		return respondEphemeral(session, interaction, failure)
 	}
 	return confirmDeletion(session, interaction, message, botUserID, i18n)
 }
 
 func DeleteFromSlash(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
 	i18n := GetI18n(interaction.Locale)
-	options := interaction.ApplicationCommandData().Options
-	if len(options) == 0 {
-		return respondEphemeral(session, interaction, i18n.PollEndInvalidMessage)
-	}
-
-	messageID, err := resolveMessageID(options[0].StringValue(), interaction.ChannelID)
-	if err != nil {
-		return respondEphemeral(session, interaction, i18n.PollEndInvalidMessage)
-	}
-	message, err := session.ChannelMessage(interaction.ChannelID, messageID)
-	if err != nil || message == nil {
-		return respondEphemeral(session, interaction, i18n.PollEndTargetNotFound)
+	message, failure := targetFromSlash(session, interaction, i18n)
+	if message == nil {
+		return respondEphemeral(session, interaction, failure)
 	}
 	return confirmDeletion(session, interaction, message, botUserID, i18n)
 }
