@@ -58,7 +58,7 @@ func GetNativePollCommand() *discordgo.ApplicationCommand {
 
 func NativePoll(session pollSession, interaction *discordgo.Interaction) error {
 	i18n := GetI18n(interaction.Locale)
-	opts, err := parsePollOptions(interaction, i18n)
+	opts, err := parsePollOptions(interaction, i18n, time.Now())
 	if err != nil {
 		return err
 	}

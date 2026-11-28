@@ -72,7 +72,7 @@ func TestNativePoll_Guild_HappyPath(t *testing.T) {
 	}
 
 	i18n := GetI18n(discordgo.EnglishUS)
-	opts, err := parsePollOptions(interaction, i18n)
+	opts, err := parsePollOptions(interaction, i18n, now)
 	if err != nil {
 		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
 	}

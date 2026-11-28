@@ -138,6 +138,8 @@ func newInteraction(locale discordgo.Locale, opts ...*discordgo.ApplicationComma
 	}
 }
 
+var fixedNow = time.Date(2025, time.June, 15, 10, 30, 0, 0, time.Local)
+
 func TestParsePollOptions_TitleDefaultsAndOverride(t *testing.T) {
 	i18n := I18n{DefaultTitle: "Default Poll Title"}
 
@@ -154,7 +156,7 @@ func TestParsePollOptions_TitleDefaultsAndOverride(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			interaction := newInteraction(discordgo.EnglishUS, tt.opts...)
-			got, err := parsePollOptions(interaction, i18n)
+			got, err := parsePollOptions(interaction, i18n, fixedNow)
 			if err != nil {
 				t.Fatalf("parsePollOptions returned unexpected error: %v", err)
 			}
@@ -186,7 +188,7 @@ func TestParsePollOptions_NumDaysDefaultAndClamping(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			interaction := newInteraction(discordgo.EnglishUS, tt.opts...)
-			got, err := parsePollOptions(interaction, i18n)
+			got, err := parsePollOptions(interaction, i18n, fixedNow)
 			if err != nil {
 				t.Fatalf("parsePollOptions returned unexpected error: %v", err)
 			}
@@ -197,96 +199,52 @@ func TestParsePollOptions_NumDaysDefaultAndClamping(t *testing.T) {
 	}
 }
 
+func localDate(year int, month time.Month, day int) time.Time {
+	return time.Date(year, month, day, 0, 0, 0, 0, time.Local)
+}
+
 func TestParsePollOptions_StartDateDefault(t *testing.T) {
 	i18n := I18n{DefaultTitle: "Poll"}
-	interaction := newInteraction(discordgo.EnglishUS) // no start-date option
+	interaction := newInteraction(discordgo.EnglishUS)
 
-	got, err := parsePollOptions(interaction, i18n)
+	got, err := parsePollOptions(interaction, i18n, fixedNow)
 	if err != nil {
 		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
 	}
 
-	now := time.Now().In(time.Local)
-	wantStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
-	if !got.Start.Equal(wantStart) {
-		t.Errorf("Start = %v, want %v (today at local midnight)", got.Start, wantStart)
+	if want := localDate(2025, time.June, 15); !got.Start.Equal(want) {
+		t.Errorf("Start = %v, want %v (today at local midnight)", got.Start, want)
 	}
 }
 
-func TestParsePollOptions_StartDateFutureThisYear(t *testing.T) {
+func TestParsePollOptions_StartDate(t *testing.T) {
 	i18n := I18n{DefaultTitle: "Poll"}
-	now := time.Now().In(time.Local)
-	if now.Month() == time.December && now.Day() == 31 {
-		t.Skip("cannot construct an unambiguous future-of-this-year date on December 31st")
-	}
-	tomorrow := now.AddDate(0, 0, 1)
 
-	interaction := newInteraction(discordgo.EnglishUS, stringOption("start-date", tomorrow.Format("01/02")))
-	got, err := parsePollOptions(interaction, i18n)
-	if err != nil {
-		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
-	}
-
-	wantStart := time.Date(now.Year(), tomorrow.Month(), tomorrow.Day(), 0, 0, 0, 0, time.Local)
-	if !got.Start.Equal(wantStart) {
-		t.Errorf("Start = %v, want %v (this year's date, not rolled over)", got.Start, wantStart)
-	}
-}
-
-func TestParsePollOptions_StartDateSameAsTodayDoesNotRoll(t *testing.T) {
-	i18n := I18n{DefaultTitle: "Poll"}
-	now := time.Now().In(time.Local)
-
-	interaction := newInteraction(discordgo.EnglishUS, stringOption("start-date", now.Format("01/02")))
-	got, err := parsePollOptions(interaction, i18n)
-	if err != nil {
-		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
-	}
-	// parsePollOptions takes its own time.Now() independently of `now` above;
-	// a midnight rollover between the two reads would make "today" ambiguous.
-	if after := time.Now().In(time.Local); after.Day() != now.Day() {
-		t.Skip("date changed mid-test; today-based expectation is no longer valid")
+	tests := []struct {
+		name      string
+		now       time.Time
+		startDate string
+		want      time.Time
+	}{
+		{"later date this year is not rolled over", fixedNow, "06/16", localDate(2025, time.June, 16)},
+		{"same day as now does not roll", fixedNow, "06/15", localDate(2025, time.June, 15)},
+		{"earlier date rolls to next year", fixedNow, "06/14", localDate(2026, time.June, 14)},
+		{"January 1st on December 31st rolls to next year", time.Date(2025, time.December, 31, 23, 59, 0, 0, time.Local), "01/01", localDate(2026, time.January, 1)},
+		{"December 31st on January 1st stays in the same year", time.Date(2025, time.January, 1, 0, 0, 0, 0, time.Local), "12/31", localDate(2025, time.December, 31)},
+		{"unparseable date falls back to today", fixedNow, "not-a-date", localDate(2025, time.June, 15)},
 	}
 
-	wantStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
-	if !got.Start.Equal(wantStart) {
-		t.Errorf("Start = %v, want %v (today, not rolled over)", got.Start, wantStart)
-	}
-}
-
-func TestParsePollOptions_StartDatePastRollsToNextYear(t *testing.T) {
-	i18n := I18n{DefaultTitle: "Poll"}
-	now := time.Now().In(time.Local)
-	if now.YearDay() == 1 {
-		t.Skip("cannot construct a past-of-this-year date on January 1st")
-	}
-	yesterday := now.AddDate(0, 0, -1)
-
-	interaction := newInteraction(discordgo.EnglishUS, stringOption("start-date", yesterday.Format("01/02")))
-	got, err := parsePollOptions(interaction, i18n)
-	if err != nil {
-		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
-	}
-
-	wantStart := time.Date(now.Year()+1, yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, time.Local)
-	if !got.Start.Equal(wantStart) {
-		t.Errorf("Start = %v, want %v (rolled forward to next year)", got.Start, wantStart)
-	}
-}
-
-func TestParsePollOptions_StartDateUnparseableFallsBackToToday(t *testing.T) {
-	i18n := I18n{DefaultTitle: "Poll"}
-	now := time.Now().In(time.Local)
-
-	interaction := newInteraction(discordgo.EnglishUS, stringOption("start-date", "not-a-date"))
-	got, err := parsePollOptions(interaction, i18n)
-	if err != nil {
-		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
-	}
-
-	wantStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
-	if !got.Start.Equal(wantStart) {
-		t.Errorf("Start = %v, want %v (unparseable start-date ignored, default kept)", got.Start, wantStart)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			interaction := newInteraction(discordgo.EnglishUS, stringOption("start-date", tt.startDate))
+			got, err := parsePollOptions(interaction, i18n, tt.now)
+			if err != nil {
+				t.Fatalf("parsePollOptions returned unexpected error: %v", err)
+			}
+			if !got.Start.Equal(tt.want) {
+				t.Errorf("Start = %v, want %v", got.Start, tt.want)
+			}
+		})
 	}
 }
 
