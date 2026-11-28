@@ -13,12 +13,12 @@ func targetFromMessageCommand(interaction *discordgo.Interaction, i18n I18n) (*d
 }
 
 func targetFromSlash(session pollSession, interaction *discordgo.Interaction, i18n I18n) (*discordgo.Message, string) {
-	options := interaction.ApplicationCommandData().Options
-	if len(options) == 0 {
+	option := slashOption(interaction, "message")
+	if option == nil {
 		return nil, i18n.PollInvalidMessage
 	}
 
-	messageID, err := resolveMessageID(options[0].StringValue(), interaction.ChannelID)
+	messageID, err := resolveMessageID(option.StringValue(), interaction.ChannelID)
 	if err != nil {
 		return nil, i18n.PollInvalidMessage
 	}
@@ -28,4 +28,13 @@ func targetFromSlash(session pollSession, interaction *discordgo.Interaction, i1
 		return nil, i18n.PollTargetNotFound
 	}
 	return message, ""
+}
+
+func slashOption(interaction *discordgo.Interaction, name string) *discordgo.ApplicationCommandInteractionDataOption {
+	for _, option := range interaction.ApplicationCommandData().Options {
+		if option.Name == name {
+			return option
+		}
+	}
+	return nil
 }
