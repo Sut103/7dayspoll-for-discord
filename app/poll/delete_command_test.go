@@ -454,9 +454,17 @@ func TestHandleDeleteButton_ConfirmDeletesEverything(t *testing.T) {
 	if fake.channelMessageChannelID != testPollChannelID || fake.channelMessageMessageID != testPollMessageID {
 		t.Errorf("ChannelMessage(%q, %q), want (%q, %q)", fake.channelMessageChannelID, fake.channelMessageMessageID, testPollChannelID, testPollMessageID)
 	}
-	if fake.interactionRespondArg.Type != discordgo.InteractionResponseDeferredMessageUpdate {
-		t.Errorf("response type = %v, want a deferred update of the confirmation", fake.interactionRespondArg.Type)
+	response := fake.interactionRespondArg
+	if response.Type != discordgo.InteractionResponseUpdateMessage {
+		t.Errorf("response type = %v, want %v", response.Type, discordgo.InteractionResponseUpdateMessage)
 	}
+	if response.Data == nil {
+		t.Fatal("response has no data")
+	}
+	if response.Data.Content != "" {
+		t.Errorf("response content = %q, want the confirmation text left untouched", response.Data.Content)
+	}
+	assertDeleteButtons(t, response.Data.Components, true)
 	wantDeleted := []string{testPollChannelID + "/" + testPollMessageID, testPollChannelID + "/" + testLinkMessageID}
 	if !reflect.DeepEqual(fake.channelMessageDeleteDeleted, wantDeleted) {
 		t.Errorf("deleted messages = %v, want %v", fake.channelMessageDeleteDeleted, wantDeleted)
