@@ -2,6 +2,12 @@ package poll
 
 import "github.com/bwmarrin/discordgo"
 
+type scheduledEventEdit struct {
+	guildID string
+	eventID string
+	params  *discordgo.GuildScheduledEventParams
+}
+
 // fakePollSession is a hand-written test double for pollSession.
 type fakePollSession struct {
 	calls []string
@@ -29,6 +35,9 @@ type fakePollSession struct {
 	channelMessageErr       error
 	channelMessageChannelID string
 	channelMessageMessageID string
+	channelMessageResults   map[string]*discordgo.Message
+	channelMessageErrs      map[string]error
+	channelMessageRequested []string
 
 	channelMessagesResult    []*discordgo.Message
 	channelMessagesErr       error
@@ -44,8 +53,14 @@ type fakePollSession struct {
 	guildScheduledEventsResult    []*discordgo.GuildScheduledEvent
 	guildScheduledEventsErr       error
 	guildScheduledEventsGuildID   string
+	guildScheduledEventsResults   map[string][]*discordgo.GuildScheduledEvent
+	guildScheduledEventsErrs      map[string]error
+	guildScheduledEventsRequested []string
 	guildScheduledEventDeleteErrs map[string]error
 	guildScheduledEventDeleted    []string
+
+	guildScheduledEventEditErrs map[string]error
+	guildScheduledEventEdits    []scheduledEventEdit
 
 	pollExpireResult    *discordgo.Message
 	pollExpireErr       error
@@ -99,6 +114,13 @@ func (f *fakePollSession) ChannelMessage(channelID, messageID string, options ..
 	f.calls = append(f.calls, "ChannelMessage")
 	f.channelMessageChannelID = channelID
 	f.channelMessageMessageID = messageID
+	f.channelMessageRequested = append(f.channelMessageRequested, channelID+"/"+messageID)
+	if err := f.channelMessageErrs[messageID]; err != nil {
+		return nil, err
+	}
+	if message, ok := f.channelMessageResults[messageID]; ok {
+		return message, nil
+	}
 	if f.channelMessageErr != nil {
 		return nil, f.channelMessageErr
 	}
@@ -140,6 +162,13 @@ func (f *fakePollSession) ChannelMessageDelete(channelID, messageID string, opti
 func (f *fakePollSession) GuildScheduledEvents(guildID string, userCount bool, options ...discordgo.RequestOption) ([]*discordgo.GuildScheduledEvent, error) {
 	f.calls = append(f.calls, "GuildScheduledEvents")
 	f.guildScheduledEventsGuildID = guildID
+	f.guildScheduledEventsRequested = append(f.guildScheduledEventsRequested, guildID)
+	if err := f.guildScheduledEventsErrs[guildID]; err != nil {
+		return nil, err
+	}
+	if events, ok := f.guildScheduledEventsResults[guildID]; ok {
+		return events, nil
+	}
 	if f.guildScheduledEventsErr != nil {
 		return nil, f.guildScheduledEventsErr
 	}
@@ -153,6 +182,15 @@ func (f *fakePollSession) GuildScheduledEventDelete(guildID, eventID string, opt
 	}
 	f.guildScheduledEventDeleted = append(f.guildScheduledEventDeleted, guildID+"/"+eventID)
 	return nil
+}
+
+func (f *fakePollSession) GuildScheduledEventEdit(guildID, eventID string, event *discordgo.GuildScheduledEventParams, options ...discordgo.RequestOption) (*discordgo.GuildScheduledEvent, error) {
+	f.calls = append(f.calls, "GuildScheduledEventEdit")
+	if err := f.guildScheduledEventEditErrs[eventID]; err != nil {
+		return nil, err
+	}
+	f.guildScheduledEventEdits = append(f.guildScheduledEventEdits, scheduledEventEdit{guildID: guildID, eventID: eventID, params: event})
+	return &discordgo.GuildScheduledEvent{ID: eventID, GuildID: guildID, Name: event.Name}, nil
 }
 
 // compile-time check: fakePollSession must satisfy pollSession.
