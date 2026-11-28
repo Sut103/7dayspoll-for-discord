@@ -38,3 +38,20 @@ func slashOption(interaction *discordgo.Interaction, name string) *discordgo.App
 	}
 	return nil
 }
+
+func linkedEvents(session pollSession, guildID string, pollMessage *discordgo.Message, botUserID string) ([]*discordgo.GuildScheduledEvent, error) {
+	events, err := session.GuildScheduledEvents(guildID, false)
+	if err != nil {
+		return nil, err
+	}
+
+	pollURL := buildMessageURL(guildID, pollMessage.ChannelID, pollMessage.ID)
+	var linked []*discordgo.GuildScheduledEvent
+	for _, event := range events {
+		if event == nil || event.CreatorID != botUserID || event.EntityMetadata.Location != pollURL {
+			continue
+		}
+		linked = append(linked, event)
+	}
+	return linked, nil
+}
