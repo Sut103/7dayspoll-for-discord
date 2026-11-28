@@ -1,6 +1,8 @@
 package poll
 
 import (
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -44,18 +46,50 @@ func mustLoadLocation(t *testing.T, name string) *time.Location {
 
 func TestGetI18n(t *testing.T) {
 	enUS := I18n{
-		Weekdays:     []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
-		Absence:      "Absence",
-		DefaultTitle: "Poll",
-		VotingPeriod: "(🗳️Voting)",
-		PollMessage:  "Poll message",
+		Weekdays:               []string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
+		Absence:                "Absence",
+		DefaultTitle:           "Poll",
+		VotingPeriod:           "(🗳️Voting)",
+		PollMessage:            "Poll message",
+		PollNotFound:           "This message doesn't have a poll.",
+		PollAlreadyEnded:       "This poll has already ended.",
+		PollEndNoPermission:    "Only the poll's creator or a member with Manage Messages can end it.",
+		PollEndFailed:          "Failed to end the poll. Please try again.",
+		PollEndSuccess:         "The poll has been ended.",
+		PollInvalidMessage:     "That doesn't look like a message in this channel. Use a message link or ID from this channel.",
+		PollTargetNotFound:     "That poll message could not be found in this channel.",
+		PollDeleteNoPermission: "Only the poll's creator can delete it.",
+		PollDeleteConfirm:      "Delete the poll \"%s\"? Its linked event and event link message will also be deleted.",
+		PollDeleteConfirmLabel: "Delete",
+		PollDeleteCancelLabel:  "Cancel",
+		PollDeleteCanceled:     "Deletion canceled.",
+		PollDeleteSuccess:      "The poll has been deleted.",
+		PollDeleteFailed:       "Failed to delete the poll. Please try again.",
+		PollDeleteEventFailed:  "The linked event could not be deleted. Please delete it manually.",
+		PollDeleteLinkFailed:   "The event link message could not be deleted. Please delete it manually.",
 	}
 	japanese := I18n{
-		Weekdays:     []string{"日", "月", "火", "水", "木", "金", "土"},
-		Absence:      "欠席",
-		DefaultTitle: "投票",
-		VotingPeriod: "(🗳️投票期間中)",
-		PollMessage:  "投票メッセージ",
+		Weekdays:               []string{"日", "月", "火", "水", "木", "金", "土"},
+		Absence:                "欠席",
+		DefaultTitle:           "投票",
+		VotingPeriod:           "(🗳️投票期間中)",
+		PollMessage:            "投票メッセージ",
+		PollNotFound:           "このメッセージには投票がありません。",
+		PollAlreadyEnded:       "この投票はすでに終了しています。",
+		PollEndNoPermission:    "投票を終了できるのは投稿者か「メッセージの管理」権限を持つメンバーのみです。",
+		PollEndFailed:          "投票の終了に失敗しました。もう一度お試しください。",
+		PollEndSuccess:         "投票を終了しました。",
+		PollInvalidMessage:     "このチャンネル内のメッセージとして認識できませんでした。このチャンネルのメッセージリンクかIDを指定してください。",
+		PollTargetNotFound:     "このチャンネルでその投票メッセージを見つけられませんでした。",
+		PollDeleteNoPermission: "投票を削除できるのは投稿者のみです。",
+		PollDeleteConfirm:      "投票「%s」を削除しますか？紐付くイベントとイベントリンクのメッセージも削除されます。",
+		PollDeleteConfirmLabel: "削除する",
+		PollDeleteCancelLabel:  "キャンセル",
+		PollDeleteCanceled:     "削除をキャンセルしました。",
+		PollDeleteSuccess:      "投票を削除しました。",
+		PollDeleteFailed:       "投票の削除に失敗しました。もう一度お試しください。",
+		PollDeleteEventFailed:  "紐付くイベントを削除できませんでした。手動で削除してください。",
+		PollDeleteLinkFailed:   "イベントリンクのメッセージを削除できませんでした。手動で削除してください。",
 	}
 
 	tests := []struct {
@@ -66,31 +100,51 @@ func TestGetI18n(t *testing.T) {
 		{"EnglishUS", discordgo.EnglishUS, enUS},
 		{"Japanese", discordgo.Japanese, japanese},
 		{"unrecognized locale falls back to EnglishUS set", discordgo.Locale("fr"), enUS},
+		{"empty locale falls back to EnglishUS set", discordgo.Locale(""), enUS},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := GetI18n(tt.lang)
-			if !equalI18n(got, tt.want) {
+			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("GetI18n(%q) = %+v, want %+v", tt.lang, got, tt.want)
 			}
 		})
 	}
 }
 
-func equalI18n(a, b I18n) bool {
-	if a.Absence != b.Absence || a.DefaultTitle != b.DefaultTitle || a.VotingPeriod != b.VotingPeriod || a.PollMessage != b.PollMessage {
-		return false
+func TestI18nByLocaleFieldsAreFilled(t *testing.T) {
+	if _, ok := i18nByLocale[discordgo.EnglishUS]; !ok {
+		t.Fatalf("i18nByLocale has no %q entry, which is the fallback locale", discordgo.EnglishUS)
 	}
-	if len(a.Weekdays) != len(b.Weekdays) {
-		return false
+
+	for locale, i18n := range i18nByLocale {
+		t.Run(string(locale), func(t *testing.T) {
+			v := reflect.ValueOf(i18n)
+			for i := 0; i < v.NumField(); i++ {
+				checkFilled(t, v.Type().Field(i).Name, v.Field(i))
+			}
+		})
 	}
-	for i := range a.Weekdays {
-		if a.Weekdays[i] != b.Weekdays[i] {
-			return false
+}
+
+func checkFilled(t *testing.T, path string, v reflect.Value) {
+	t.Helper()
+	switch v.Kind() {
+	case reflect.String:
+		if v.String() == "" {
+			t.Errorf("%s is empty", path)
 		}
+	case reflect.Slice:
+		if v.Len() == 0 {
+			t.Errorf("%s has no elements", path)
+		}
+		for i := 0; i < v.Len(); i++ {
+			checkFilled(t, fmt.Sprintf("%s[%d]", path, i), v.Index(i))
+		}
+	default:
+		t.Errorf("%s has kind %s, which checkFilled does not support; extend it", path, v.Kind())
 	}
-	return true
 }
 
 func TestTruncateRunes(t *testing.T) {
