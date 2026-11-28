@@ -8,6 +8,12 @@ type createCall struct {
 	cmd     *discordgo.ApplicationCommand
 }
 
+type bulkOverwriteCall struct {
+	appID    string
+	guildID  string
+	commands []*discordgo.ApplicationCommand
+}
+
 type deleteCall struct {
 	appID   string
 	guildID string
@@ -16,9 +22,11 @@ type deleteCall struct {
 
 // fakeCommandSession is a hand-written test double for commandSession.
 type fakeCommandSession struct {
+	bulkOverwriteCalls []bulkOverwriteCall
+	bulkOverwriteErr   error
+
 	createCalls []createCall
-	// createErrs[i] is returned by the i-th ApplicationCommandCreate call; missing/nil means no error.
-	createErrs []error
+	createErrs  []error
 
 	applicationCommandsResult []*discordgo.ApplicationCommand
 	applicationCommandsErr    error
@@ -26,6 +34,14 @@ type fakeCommandSession struct {
 	deleteCalls []deleteCall
 	// deleteErrs[i] is returned by the i-th ApplicationCommandDelete call; missing/nil means no error.
 	deleteErrs []error
+}
+
+func (f *fakeCommandSession) ApplicationCommandBulkOverwrite(appID string, guildID string, commands []*discordgo.ApplicationCommand, options ...discordgo.RequestOption) ([]*discordgo.ApplicationCommand, error) {
+	f.bulkOverwriteCalls = append(f.bulkOverwriteCalls, bulkOverwriteCall{appID: appID, guildID: guildID, commands: commands})
+	if f.bulkOverwriteErr != nil {
+		return nil, f.bulkOverwriteErr
+	}
+	return commands, nil
 }
 
 func (f *fakeCommandSession) ApplicationCommandCreate(appID string, guildID string, cmd *discordgo.ApplicationCommand, options ...discordgo.RequestOption) (*discordgo.ApplicationCommand, error) {
