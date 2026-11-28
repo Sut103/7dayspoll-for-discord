@@ -22,6 +22,7 @@ const (
 type candidate struct {
 	messageID string
 	title     string
+	creatorID string
 }
 
 type cacheEntry struct {
@@ -85,7 +86,7 @@ func (c *candidateCache) candidates(session pollSession, channelID, botUserID st
 		if isFinalized(message.Poll) {
 			continue
 		}
-		candidates = append(candidates, candidate{messageID: message.ID, title: message.Poll.Question.Text})
+		candidates = append(candidates, candidate{messageID: message.ID, title: message.Poll.Question.Text, creatorID: pollCreatorID(message)})
 	}
 
 	c.store(channelID, candidates)
@@ -116,7 +117,22 @@ func Autocomplete(session pollSession, interaction *discordgo.Interaction, botUs
 	return cache.autocomplete(session, interaction, botUserID)
 }
 
+func DeleteAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	return cache.deleteAutocomplete(session, interaction, botUserID)
+}
+
 func (c *candidateCache) autocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	return c.respondWithChoices(session, interaction, botUserID, func(candidate) bool { return true })
+}
+
+func (c *candidateCache) deleteAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	executorID := userID(interaction)
+	return c.respondWithChoices(session, interaction, botUserID, func(candidate candidate) bool {
+		return executorID != "" && candidate.creatorID == executorID
+	})
+}
+
+func (c *candidateCache) respondWithChoices(session pollSession, interaction *discordgo.Interaction, botUserID string, keep func(candidate) bool) error {
 	options := interaction.ApplicationCommandData().Options
 	if len(options) == 0 {
 		return respondAutocomplete(session, interaction, nil)
@@ -125,12 +141,15 @@ func (c *candidateCache) autocomplete(session pollSession, interaction *discordg
 
 	candidates, err := c.candidates(session, interaction.ChannelID, botUserID)
 	if err != nil {
-		log.Println("Failed to list channel messages for poll-end autocomplete:", err)
+		log.Println("Failed to list channel messages for poll autocomplete:", err)
 		return respondAutocomplete(session, interaction, nil)
 	}
 
 	var choices []*discordgo.ApplicationCommandOptionChoice
 	for _, candidate := range candidates {
+		if !keep(candidate) {
+			continue
+		}
 		if query != "" && !strings.Contains(strings.ToLower(candidate.title), query) {
 			continue
 		}
