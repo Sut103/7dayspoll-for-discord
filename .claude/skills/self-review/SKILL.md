@@ -24,16 +24,16 @@ AGENTS.md の「セルフレビュー」を、以下の手順で実行する。P
 
 ### 再レビューの要否と差分取得
 
-起点が有効な場合、次の両方を満たすときに限り再レビューする。満たさない場合は再レビューせず終了する。
+以下のコマンドの pathspec（`--` 以降）は、AGENTS.md の再レビュー対象パスである。起点が有効な場合、次の両方を満たすときに限り再レビューする。満たさない場合は再レビューせず終了する。
 
-- 次のコマンドの出力が空でない（`app/` 配下への変更あり）。`--format=` により、コンフリクトの無いマージでもコミットヘッダが出力されない
-- `git diff --quiet <前回終了SHA> HEAD -- app/` が非0で終了する（正味の差分あり。変更と取り消しのみのpushを除外する）
+- 次のコマンドの出力が空でない（再レビュー対象パスへの変更あり）。`--format=` により、コンフリクトの無いマージでもコミットヘッダが出力されない
+- `git diff --quiet <前回終了SHA> HEAD -- app/ Dockerfile .dockerignore .github/ infra/` が非0で終了する（正味の差分あり。変更と取り消しのみのpushを除外する）
 
 ```bash
-git log --first-parent -p --remerge-diff --format= <前回終了SHA>..HEAD -- app/
+git log --first-parent -p --remerge-diff --format= <前回終了SHA>..HEAD -- app/ Dockerfile .dockerignore .github/ infra/
 ```
 
-フォールバックの場合は、`git diff --quiet main...HEAD -- app/` が0で終了するとき（`app/` 配下に変更が無い）は再レビューせず終了する。
+フォールバックの場合は、`git diff --quiet main...HEAD -- app/ Dockerfile .dockerignore .github/ infra/` が0で終了するとき（再レビュー対象パスに変更が無い）は再レビューせず終了する。
 
 `main` を取り込んだマージコミットを範囲に含む場合、`<前回終了SHA>..HEAD` の素の差分には `main` 側の変更が混入する。起点が有効な場合は、次のコマンドで通常コミットの差分とマージコミットのコンフリクト解消差分のみを得る。
 
