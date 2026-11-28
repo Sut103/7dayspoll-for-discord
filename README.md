@@ -1,5 +1,5 @@
 ![linkedin_banner_image_1](https://github.com/Sut103/7DaysPoll-for-Discord/assets/18696845/df4b8411-1915-4d1b-81a2-381c2d8e5324)
-# 7DaysPoll-for-Discord
+# discord-7dayspoll
 
 ## Overview
 7DaysPoll is a Discord Bot that helps you organize events by creating polls with multiple date options. It allows users to vote on their preferred dates, making it easier to find the best time for everyone.
@@ -57,8 +57,8 @@ Only the member who created the poll, or a member with the "Manage Messages" per
 ### Setting Up the Development Environment
 1. Clone the repository:
    ```
-   git clone https://github.com/Sut103/7dayspoll-for-discord.git
-   cd 7dayspoll-for-discord
+   git clone https://github.com/Sut103/discord-7dayspoll.git
+   cd discord-7dayspoll
    ```
 
 2. Create a `.env` file in the root directory with your Discord bot token:
@@ -91,7 +91,7 @@ CI runs the build and the tests automatically on every pull request and on every
 To build the Docker image:
 
 ```bash
-docker build -t 7dayspoll .
+docker build -t discord-7dayspoll .
 ```
 
 This will create a Docker image optimized for arm64 architecture.
@@ -107,7 +107,7 @@ This will create a Docker image optimized for arm64 architecture.
 
 2. Run the Docker container:
    ```bash
-   docker run --env-file .env 7dayspoll
+   docker run --env-file .env discord-7dayspoll
    ```
 
 ### Manual Deployment
@@ -115,8 +115,8 @@ This will create a Docker image optimized for arm64 architecture.
 1. Ensure you have Go 1.23 or later installed
 2. Clone the repository:
    ```bash
-   git clone https://github.com/Sut103/7dayspoll-for-discord.git
-   cd 7dayspoll-for-discord/app
+   git clone https://github.com/Sut103/discord-7dayspoll.git
+   cd discord-7dayspoll/app
    ```
 
 3. Set your Discord bot token:
