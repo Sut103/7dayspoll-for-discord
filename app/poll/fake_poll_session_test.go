@@ -34,6 +34,18 @@ type fakePollSession struct {
 	channelMessagesErr       error
 	channelMessagesChannelID string
 	channelMessagesLimit     int
+	channelMessagesBeforeID  string
+	channelMessagesAfterID   string
+	channelMessagesAroundID  string
+
+	channelMessageDeleteErrs    map[string]error
+	channelMessageDeleteDeleted []string
+
+	guildScheduledEventsResult    []*discordgo.GuildScheduledEvent
+	guildScheduledEventsErr       error
+	guildScheduledEventsGuildID   string
+	guildScheduledEventDeleteErrs map[string]error
+	guildScheduledEventDeleted    []string
 
 	pollExpireResult    *discordgo.Message
 	pollExpireErr       error
@@ -97,6 +109,9 @@ func (f *fakePollSession) ChannelMessages(channelID string, limit int, beforeID,
 	f.calls = append(f.calls, "ChannelMessages")
 	f.channelMessagesChannelID = channelID
 	f.channelMessagesLimit = limit
+	f.channelMessagesBeforeID = beforeID
+	f.channelMessagesAfterID = afterID
+	f.channelMessagesAroundID = aroundID
 	if f.channelMessagesErr != nil {
 		return nil, f.channelMessagesErr
 	}
@@ -111,6 +126,33 @@ func (f *fakePollSession) PollExpire(channelID, messageID string) (*discordgo.Me
 		return nil, f.pollExpireErr
 	}
 	return f.pollExpireResult, nil
+}
+
+func (f *fakePollSession) ChannelMessageDelete(channelID, messageID string, options ...discordgo.RequestOption) error {
+	f.calls = append(f.calls, "ChannelMessageDelete")
+	if err := f.channelMessageDeleteErrs[messageID]; err != nil {
+		return err
+	}
+	f.channelMessageDeleteDeleted = append(f.channelMessageDeleteDeleted, channelID+"/"+messageID)
+	return nil
+}
+
+func (f *fakePollSession) GuildScheduledEvents(guildID string, userCount bool, options ...discordgo.RequestOption) ([]*discordgo.GuildScheduledEvent, error) {
+	f.calls = append(f.calls, "GuildScheduledEvents")
+	f.guildScheduledEventsGuildID = guildID
+	if f.guildScheduledEventsErr != nil {
+		return nil, f.guildScheduledEventsErr
+	}
+	return f.guildScheduledEventsResult, nil
+}
+
+func (f *fakePollSession) GuildScheduledEventDelete(guildID, eventID string, options ...discordgo.RequestOption) error {
+	f.calls = append(f.calls, "GuildScheduledEventDelete")
+	if err := f.guildScheduledEventDeleteErrs[eventID]; err != nil {
+		return err
+	}
+	f.guildScheduledEventDeleted = append(f.guildScheduledEventDeleted, guildID+"/"+eventID)
+	return nil
 }
 
 // compile-time check: fakePollSession must satisfy pollSession.
