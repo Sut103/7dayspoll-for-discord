@@ -61,7 +61,7 @@ func deleteLinkedEvents(session pollSession, guildID string, pollMessage *discor
 	var eventIDs []string
 	var errs []error
 	for _, event := range events {
-		if event == nil || event.CreatorID != botUserID || event.EntityMetadata.Location != pollURL {
+		if !isLinkedEvent(event, botUserID, pollURL) {
 			continue
 		}
 		eventIDs = append(eventIDs, event.ID)
@@ -70,6 +70,10 @@ func deleteLinkedEvents(session pollSession, guildID string, pollMessage *discor
 		}
 	}
 	return eventIDs, errors.Join(errs...)
+}
+
+func isLinkedEvent(event *discordgo.GuildScheduledEvent, botUserID, pollURL string) bool {
+	return event != nil && event.CreatorID == botUserID && event.EntityMetadata.Location == pollURL
 }
 
 func deleteEventLinks(session pollSession, guildID string, pollMessage *discordgo.Message, botUserID string, eventIDs []string) error {
