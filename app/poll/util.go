@@ -17,8 +17,8 @@ type I18n struct {
 	PollEndNoPermission    string
 	PollEndFailed          string
 	PollEndSuccess         string
-	PollEndInvalidMessage  string
-	PollEndTargetNotFound  string
+	PollInvalidMessage     string
+	PollTargetNotFound     string
 	PollDeleteNoPermission string
 	PollDeleteConfirm      string
 	PollDeleteConfirmLabel string
@@ -42,8 +42,8 @@ func GetI18n(lang discordgo.Locale) I18n {
 		PollEndNoPermission:    getPollEndNoPermission(lang),
 		PollEndFailed:          getPollEndFailed(lang),
 		PollEndSuccess:         getPollEndSuccess(lang),
-		PollEndInvalidMessage:  getPollEndInvalidMessage(lang),
-		PollEndTargetNotFound:  getPollEndTargetNotFound(lang),
+		PollInvalidMessage:     getPollInvalidMessage(lang),
+		PollTargetNotFound:     getPollTargetNotFound(lang),
 		PollDeleteNoPermission: getPollDeleteNoPermission(lang),
 		PollDeleteConfirm:      getPollDeleteConfirm(lang),
 		PollDeleteConfirmLabel: getPollDeleteConfirmLabel(lang),
@@ -189,26 +189,26 @@ func getPollEndSuccess(lang discordgo.Locale) string {
 	return name
 }
 
-func getPollEndInvalidMessage(lang discordgo.Locale) string {
-	pollEndInvalidMessage := map[discordgo.Locale]string{
+func getPollInvalidMessage(lang discordgo.Locale) string {
+	pollInvalidMessage := map[discordgo.Locale]string{
 		discordgo.EnglishUS: "That doesn't look like a message in this channel. Use a message link or ID from this channel.",
 		discordgo.Japanese:  "このチャンネル内のメッセージとして認識できませんでした。このチャンネルのメッセージリンクかIDを指定してください。",
 	}
-	name, ok := pollEndInvalidMessage[lang]
+	name, ok := pollInvalidMessage[lang]
 	if !ok {
-		return pollEndInvalidMessage[discordgo.EnglishUS]
+		return pollInvalidMessage[discordgo.EnglishUS]
 	}
 	return name
 }
 
-func getPollEndTargetNotFound(lang discordgo.Locale) string {
-	pollEndTargetNotFound := map[discordgo.Locale]string{
+func getPollTargetNotFound(lang discordgo.Locale) string {
+	pollTargetNotFound := map[discordgo.Locale]string{
 		discordgo.EnglishUS: "That poll message could not be found in this channel.",
 		discordgo.Japanese:  "このチャンネルでその投票メッセージを見つけられませんでした。",
 	}
-	name, ok := pollEndTargetNotFound[lang]
+	name, ok := pollTargetNotFound[lang]
 	if !ok {
-		return pollEndTargetNotFound[discordgo.EnglishUS]
+		return pollTargetNotFound[discordgo.EnglishUS]
 	}
 	return name
 }

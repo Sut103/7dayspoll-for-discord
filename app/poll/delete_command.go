@@ -67,7 +67,7 @@ func HandleDeleteButton(session pollSession, interaction *discordgo.Interaction,
 	i18n := GetI18n(interaction.Locale)
 	action, messageID, ok := parseDeleteCustomID(interaction.MessageComponentData().CustomID)
 	if !ok {
-		return respondEphemeral(session, interaction, i18n.PollEndTargetNotFound)
+		return respondEphemeral(session, interaction, i18n.PollTargetNotFound)
 	}
 	if action == deleteActionCancel {
 		return cancelDeletion(session, interaction, messageID, i18n)
@@ -143,7 +143,7 @@ func executeDeletion(session pollSession, interaction *discordgo.Interaction, me
 	// Re-fetched because the poll may have changed since the confirmation was shown.
 	message, err := session.ChannelMessage(interaction.ChannelID, messageID)
 	if err != nil || message == nil {
-		return respondEphemeral(session, interaction, i18n.PollEndTargetNotFound)
+		return respondEphemeral(session, interaction, i18n.PollTargetNotFound)
 	}
 	if reason, rejected := deletionRejection(interaction, message, botUserID, i18n); rejected {
 		return respondEphemeral(session, interaction, reason)

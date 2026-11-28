@@ -149,13 +149,13 @@ func utf8ValidRunesRoundTrip(s string) bool {
 func TestGetI18nPollEndMessages(t *testing.T) {
 	messages := func(i18n I18n) map[string]string {
 		return map[string]string{
-			"PollNotFound":          i18n.PollNotFound,
-			"PollAlreadyEnded":      i18n.PollAlreadyEnded,
-			"PollEndNoPermission":   i18n.PollEndNoPermission,
-			"PollEndFailed":         i18n.PollEndFailed,
-			"PollEndSuccess":        i18n.PollEndSuccess,
-			"PollEndInvalidMessage": i18n.PollEndInvalidMessage,
-			"PollEndTargetNotFound": i18n.PollEndTargetNotFound,
+			"PollNotFound":        i18n.PollNotFound,
+			"PollAlreadyEnded":    i18n.PollAlreadyEnded,
+			"PollEndNoPermission": i18n.PollEndNoPermission,
+			"PollEndFailed":       i18n.PollEndFailed,
+			"PollEndSuccess":      i18n.PollEndSuccess,
+			"PollInvalidMessage":  i18n.PollInvalidMessage,
+			"PollTargetNotFound":  i18n.PollTargetNotFound,
 		}
 	}
 

@@ -9,23 +9,23 @@ func targetFromMessageCommand(interaction *discordgo.Interaction, i18n I18n) (*d
 			return message, ""
 		}
 	}
-	return nil, i18n.PollEndTargetNotFound
+	return nil, i18n.PollTargetNotFound
 }
 
 func targetFromSlash(session pollSession, interaction *discordgo.Interaction, i18n I18n) (*discordgo.Message, string) {
 	options := interaction.ApplicationCommandData().Options
 	if len(options) == 0 {
-		return nil, i18n.PollEndInvalidMessage
+		return nil, i18n.PollInvalidMessage
 	}
 
 	messageID, err := resolveMessageID(options[0].StringValue(), interaction.ChannelID)
 	if err != nil {
-		return nil, i18n.PollEndInvalidMessage
+		return nil, i18n.PollInvalidMessage
 	}
 	// discordgo returns (nil, nil) when the response body is null.
 	message, err := session.ChannelMessage(interaction.ChannelID, messageID)
 	if err != nil || message == nil {
-		return nil, i18n.PollEndTargetNotFound
+		return nil, i18n.PollTargetNotFound
 	}
 	return message, ""
 }

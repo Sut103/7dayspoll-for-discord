@@ -213,7 +213,7 @@ func TestDeleteFromMessage_UnresolvedTarget(t *testing.T) {
 		if !reflect.DeepEqual(fake.calls, wantCalls) {
 			t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 		}
-		assertEphemeralRejection(t, fake, i18n.PollEndTargetNotFound)
+		assertEphemeralRejection(t, fake, i18n.PollTargetNotFound)
 	}
 }
 
@@ -274,7 +274,7 @@ func TestDeleteFromSlash_InvalidMessage(t *testing.T) {
 			if !reflect.DeepEqual(fake.calls, wantCalls) {
 				t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 			}
-			assertEphemeralRejection(t, fake, i18n.PollEndInvalidMessage)
+			assertEphemeralRejection(t, fake, i18n.PollInvalidMessage)
 		})
 	}
 }
@@ -296,7 +296,7 @@ func TestDeleteFromSlash_MissingOption(t *testing.T) {
 	if !reflect.DeepEqual(fake.calls, wantCalls) {
 		t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 	}
-	assertEphemeralRejection(t, fake, i18n.PollEndInvalidMessage)
+	assertEphemeralRejection(t, fake, i18n.PollInvalidMessage)
 }
 
 func TestDeleteFromSlash_TargetNotFound(t *testing.T) {
@@ -315,7 +315,7 @@ func TestDeleteFromSlash_TargetNotFound(t *testing.T) {
 			if !reflect.DeepEqual(fake.calls, wantCalls) {
 				t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 			}
-			assertEphemeralRejection(t, fake, i18n.PollEndTargetNotFound)
+			assertEphemeralRejection(t, fake, i18n.PollTargetNotFound)
 		})
 	}
 }
@@ -554,7 +554,7 @@ func TestHandleDeleteButton_ConfirmTargetNotFound(t *testing.T) {
 	if !reflect.DeepEqual(fake.calls, wantCalls) {
 		t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 	}
-	assertEphemeralRejection(t, fake, i18n.PollEndTargetNotFound)
+	assertEphemeralRejection(t, fake, i18n.PollTargetNotFound)
 }
 
 func TestHandleDeleteButton_ConfirmInDMSkipsEventAndLink(t *testing.T) {
@@ -670,7 +670,7 @@ func TestHandleDeleteButton_MalformedCustomID(t *testing.T) {
 			if !reflect.DeepEqual(fake.calls, wantCalls) {
 				t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 			}
-			assertEphemeralRejection(t, fake, i18n.PollEndTargetNotFound)
+			assertEphemeralRejection(t, fake, i18n.PollTargetNotFound)
 		})
 	}
 }
