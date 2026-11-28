@@ -2,6 +2,7 @@ package poll
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -461,8 +462,8 @@ func TestHandleDeleteButton_ConfirmDeletesEverything(t *testing.T) {
 	if response.Data == nil {
 		t.Fatal("response has no data")
 	}
-	if response.Data.Content != "" {
-		t.Errorf("response content = %q, want the confirmation text left untouched", response.Data.Content)
+	if want := fmt.Sprintf(i18n.PollDeleteConfirm, "予定調整"); response.Data.Content != want {
+		t.Errorf("response content = %q, want the confirmation text %q", response.Data.Content, want)
 	}
 	assertDeleteButtons(t, response.Data.Components, true)
 	wantDeleted := []string{testPollChannelID + "/" + testPollMessageID, testPollChannelID + "/" + testLinkMessageID}
@@ -597,8 +598,8 @@ func TestHandleDeleteButton_ConfirmPollDeleteFails(t *testing.T) {
 	}
 }
 
-func TestHandleDeleteButton_ConfirmDeferError(t *testing.T) {
-	wantErr := errors.New("defer failed")
+func TestHandleDeleteButton_ConfirmRespondError(t *testing.T) {
+	wantErr := errors.New("respond failed")
 	fake := newConfirmSession()
 	fake.interactionRespondErr = wantErr
 	interaction := withButtonData(inGuild(newCreatorInteraction()), "poll-delete:confirm:"+testPollMessageID)
@@ -610,7 +611,7 @@ func TestHandleDeleteButton_ConfirmDeferError(t *testing.T) {
 
 	wantCalls := []string{"ChannelMessage", "InteractionRespond"}
 	if !reflect.DeepEqual(fake.calls, wantCalls) {
-		t.Fatalf("calls = %v, want %v (a failed defer must not delete anything)", fake.calls, wantCalls)
+		t.Fatalf("calls = %v, want %v (a failed response must not delete anything)", fake.calls, wantCalls)
 	}
 }
 
