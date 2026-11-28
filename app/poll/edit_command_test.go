@@ -658,6 +658,24 @@ func TestEditFromSlash_OmittedOptionsKeepCurrentValues(t *testing.T) {
 	assertEventEdited(t, fake, time.Date(2026, time.December, 10, 20, 0, 0, 0, time.Local), editCurrentEnd)
 }
 
+func TestEditFromSlash_MessageOptionInAnyPosition(t *testing.T) {
+	fake := newEditSession()
+	interaction := withSlashOptions(inGuild(newCreatorInteraction()),
+		stringOption("date", "12/20"), stringOption("start-time", "19:00"),
+		stringOption("message", testPollMessageID), stringOption("end-time", "21:00"))
+
+	if err := editFromSlash(fake, interaction, testBotUserID, editNow); err != nil {
+		t.Fatalf("editFromSlash returned unexpected error: %v", err)
+	}
+
+	if fake.channelMessageMessageID != testPollMessageID {
+		t.Errorf("ChannelMessage messageID = %q, want %q", fake.channelMessageMessageID, testPollMessageID)
+	}
+	assertEventEdited(t, fake,
+		time.Date(2026, time.December, 20, 19, 0, 0, 0, time.Local),
+		time.Date(2026, time.December, 20, 21, 0, 0, 0, time.Local))
+}
+
 func TestEditFromSlash_Rejections(t *testing.T) {
 	i18n := GetI18n(discordgo.EnglishUS)
 
