@@ -186,13 +186,14 @@ func TestEditSlashCommand(t *testing.T) {
 		t.Errorf("Name = %q, want %q", command.Name, "poll-edit")
 	}
 	wantOptions := []struct {
-		name     string
-		required bool
+		name      string
+		required  bool
+		maxLength int
 	}{
-		{"message", true},
-		{"date", false},
-		{"start-time", false},
-		{"end-time", false},
+		{"message", true, 0},
+		{"date", false, 5},
+		{"start-time", false, 5},
+		{"end-time", false, 5},
 	}
 	if len(command.Options) != len(wantOptions) {
 		t.Fatalf("len(Options) = %d, want %d", len(command.Options), len(wantOptions))
@@ -210,6 +211,12 @@ func TestEditSlashCommand(t *testing.T) {
 		}
 		if option.Autocomplete {
 			t.Errorf("option %q Autocomplete = true, want false", option.Name)
+		}
+		if option.MaxLength != want.maxLength {
+			t.Errorf("option %q MaxLength = %d, want %d", option.Name, option.MaxLength, want.maxLength)
+		}
+		if option.MinLength != nil {
+			t.Errorf("option %q MinLength = %d, want unset so that 9:30 is accepted", option.Name, *option.MinLength)
 		}
 	}
 }
@@ -275,6 +282,12 @@ func TestEditFromMessage_ShowsModalWithCurrentSchedule(t *testing.T) {
 		}
 		if input.Style != discordgo.TextInputShort {
 			t.Errorf("input %q style = %v, want %v", input.CustomID, input.Style, discordgo.TextInputShort)
+		}
+		if input.MaxLength != 5 {
+			t.Errorf("input %q MaxLength = %d, want 5", input.CustomID, input.MaxLength)
+		}
+		if input.MinLength != 0 {
+			t.Errorf("input %q MinLength = %d, want unset so that 9:30 is accepted", input.CustomID, input.MinLength)
 		}
 	}
 }
@@ -432,6 +445,13 @@ func TestHandleEditModal_BlankFieldsKeepCurrentValues(t *testing.T) {
 			wantStart:    time.Date(2026, time.December, 10, 9, 0, 0, 0, time.Local),
 			wantEnd:      editCurrentEnd,
 			wantSchedule: "12/10 09:00–23:59",
+		},
+		{
+			name:         "a single-digit hour",
+			startTime:    "9:30",
+			wantStart:    time.Date(2026, time.December, 10, 9, 30, 0, 0, time.Local),
+			wantEnd:      editCurrentEnd,
+			wantSchedule: "12/10 09:30–23:59",
 		},
 		{
 			name:         "only the end time keeps the current day",
