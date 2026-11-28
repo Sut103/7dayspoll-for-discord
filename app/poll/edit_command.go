@@ -14,6 +14,7 @@ const (
 	editDateField      = "date"
 	editStartTimeField = "start-time"
 	editEndTimeField   = "end-time"
+	editFieldMaxLength = len("MM/DD")
 )
 
 func EditMessageCommand() *discordgo.ApplicationCommand {
@@ -45,18 +46,21 @@ func EditSlashCommand() *discordgo.ApplicationCommand {
 				Description:              "e.g. 08/31 — New event date (omit to keep current)",
 				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: 08/31 — イベントの新しい開催日（省略時は現在の値）"},
 				Type:                     discordgo.ApplicationCommandOptionString,
+				MaxLength:                editFieldMaxLength,
 			},
 			{
 				Name:                     editStartTimeField,
 				Description:              "e.g. 19:00 — New start time (omit to keep current)",
 				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: 19:00 — 新しい開始時刻（省略時は現在の値）"},
 				Type:                     discordgo.ApplicationCommandOptionString,
+				MaxLength:                editFieldMaxLength,
 			},
 			{
 				Name:                     editEndTimeField,
 				Description:              "e.g. 21:00 — New end time (omit to keep current)",
 				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: 21:00 — 新しい終了時刻（省略時は現在の値）"},
 				Type:                     discordgo.ApplicationCommandOptionString,
+				MaxLength:                editFieldMaxLength,
 			},
 		},
 	}
@@ -206,11 +210,12 @@ func editModalInputs(i18n I18n, start, end time.Time) []discordgo.MessageCompone
 		return discordgo.ActionsRow{
 			Components: []discordgo.MessageComponent{
 				discordgo.TextInput{
-					CustomID: field,
-					Label:    label,
-					Style:    discordgo.TextInputShort,
-					Value:    value,
-					Required: false,
+					CustomID:  field,
+					Label:     label,
+					Style:     discordgo.TextInputShort,
+					Value:     value,
+					Required:  false,
+					MaxLength: editFieldMaxLength,
 				},
 			},
 		}
