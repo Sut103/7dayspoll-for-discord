@@ -139,27 +139,28 @@ func editableEvent(session pollSession, interaction *discordgo.Interaction, mess
 }
 
 func editEvent(session pollSession, interaction *discordgo.Interaction, message *discordgo.Message, botUserID string, input scheduleInput, i18n I18n, now time.Time) error {
-	event, reason := editableEvent(session, interaction, message, botUserID, i18n)
-	if event == nil {
-		return respondEphemeral(session, interaction, reason)
-	}
-	location, err := GetTimeZone(interaction.Locale)
-	if err != nil {
-		log.Println("Failed to load the time zone for poll-edit:", err)
-		return respondEphemeral(session, interaction, i18n.PollEditFailed)
-	}
-	start, end, err := resolveSchedule(event, input, now.In(location))
-	if err != nil {
-		return respondEphemeral(session, interaction, scheduleRejection(err, i18n))
-	}
-
-	// The event update can outlast Discord's 3-second response window, so acknowledge first.
+	// Fetching and editing the event can outlast Discord's 3-second response window, so acknowledge
+	// first. Deferring before the creator check keeps every outcome on one reporting path.
 	if err := session.InteractionRespond(interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
 		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
 	}); err != nil {
 		log.Println("Failed to defer poll-edit interaction:", err)
 		return err
+	}
+
+	event, reason := editableEvent(session, interaction, message, botUserID, i18n)
+	if event == nil {
+		return editDeferredResponse(session, interaction, reason)
+	}
+	location, err := GetTimeZone(interaction.Locale)
+	if err != nil {
+		log.Println("Failed to load the time zone for poll-edit:", err)
+		return editDeferredResponse(session, interaction, i18n.PollEditFailed)
+	}
+	start, end, err := resolveSchedule(event, input, now.In(location))
+	if err != nil {
+		return editDeferredResponse(session, interaction, scheduleRejection(err, i18n))
 	}
 
 	// External events require an end time, so both times are always sent together.
