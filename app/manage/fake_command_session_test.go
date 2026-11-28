@@ -2,12 +2,6 @@ package manage
 
 import "github.com/bwmarrin/discordgo"
 
-type createCall struct {
-	appID   string
-	guildID string
-	cmd     *discordgo.ApplicationCommand
-}
-
 type bulkOverwriteCall struct {
 	appID    string
 	guildID  string
@@ -25,9 +19,6 @@ type fakeCommandSession struct {
 	bulkOverwriteCalls []bulkOverwriteCall
 	bulkOverwriteErr   error
 
-	createCalls []createCall
-	createErrs  []error
-
 	applicationCommandsResult []*discordgo.ApplicationCommand
 	applicationCommandsErr    error
 
@@ -42,15 +33,6 @@ func (f *fakeCommandSession) ApplicationCommandBulkOverwrite(appID string, guild
 		return nil, f.bulkOverwriteErr
 	}
 	return commands, nil
-}
-
-func (f *fakeCommandSession) ApplicationCommandCreate(appID string, guildID string, cmd *discordgo.ApplicationCommand, options ...discordgo.RequestOption) (*discordgo.ApplicationCommand, error) {
-	callIndex := len(f.createCalls)
-	f.createCalls = append(f.createCalls, createCall{appID: appID, guildID: guildID, cmd: cmd})
-	if callIndex < len(f.createErrs) && f.createErrs[callIndex] != nil {
-		return nil, f.createErrs[callIndex]
-	}
-	return cmd, nil
 }
 
 func (f *fakeCommandSession) ApplicationCommands(appID string, guildID string, options ...discordgo.RequestOption) ([]*discordgo.ApplicationCommand, error) {
