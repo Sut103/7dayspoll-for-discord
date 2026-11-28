@@ -19,16 +19,18 @@ func EndMessageCommand() *discordgo.ApplicationCommand {
 
 func EndSlashCommand() *discordgo.ApplicationCommand {
 	return &discordgo.ApplicationCommand{
-		Type:        discordgo.ChatApplicationCommand,
-		Name:        "poll-end",
-		Description: "End a poll early. Only works on a poll message in this channel.",
+		Type:                     discordgo.ChatApplicationCommand,
+		Name:                     "poll-end",
+		Description:              "End a poll early",
+		DescriptionLocalizations: &map[discordgo.Locale]string{discordgo.Japanese: "投票を早期終了する"},
 		Options: []*discordgo.ApplicationCommandOption{
 			{
-				Name:         "message",
-				Description:  "The poll message's link or ID (must be in this channel).",
-				Type:         discordgo.ApplicationCommandOptionString,
-				Required:     true,
-				Autocomplete: true,
+				Name:                     "message",
+				Description:              "e.g. https://discord.com/channels/... or 123456789012345678 — Poll message link or ID",
+				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: https://discord.com/channels/... または 123456789012345678 — 投票メッセージのリンクまたはID"},
+				Type:                     discordgo.ApplicationCommandOptionString,
+				Required:                 true,
+				Autocomplete:             true,
 			},
 		},
 	}

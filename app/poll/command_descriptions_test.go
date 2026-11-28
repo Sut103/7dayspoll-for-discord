@@ -1,0 +1,96 @@
+package poll
+
+import (
+	"testing"
+	"unicode/utf8"
+
+	"github.com/bwmarrin/discordgo"
+)
+
+const (
+	messageOptionDescription   = "e.g. https://discord.com/channels/... or 123456789012345678 — Poll message link or ID"
+	messageOptionDescriptionJa = "例: https://discord.com/channels/... または 123456789012345678 — 投票メッセージのリンクまたはID"
+	maxDescriptionLength       = 100
+)
+
+type descriptionCase struct {
+	name string
+	en   string
+	ja   string
+}
+
+func assertDescription(t *testing.T, en string, localizations map[discordgo.Locale]string, want descriptionCase) {
+	t.Helper()
+	if en != want.en {
+		t.Errorf("Description = %q, want %q", en, want.en)
+	}
+	ja := localizations[discordgo.Japanese]
+	if ja != want.ja {
+		t.Errorf("Japanese description = %q, want %q", ja, want.ja)
+	}
+	for _, s := range []string{en, ja} {
+		if n := utf8.RuneCountInString(s); n > maxDescriptionLength {
+			t.Errorf("description %q has %d characters, max %d", s, n, maxDescriptionLength)
+		}
+	}
+}
+
+func assertCommandDescriptions(t *testing.T, cmd *discordgo.ApplicationCommand, command descriptionCase, options []descriptionCase) {
+	t.Helper()
+	var commandLocalizations map[discordgo.Locale]string
+	if cmd.DescriptionLocalizations != nil {
+		commandLocalizations = *cmd.DescriptionLocalizations
+	}
+	assertDescription(t, cmd.Description, commandLocalizations, command)
+	if len(cmd.Options) != len(options) {
+		t.Fatalf("option count = %d, want %d", len(cmd.Options), len(options))
+	}
+	for i, want := range options {
+		opt := cmd.Options[i]
+		if opt.Name != want.name {
+			t.Fatalf("option[%d] name = %q, want %q", i, opt.Name, want.name)
+		}
+		t.Run(opt.Name, func(t *testing.T) {
+			assertDescription(t, opt.Description, opt.DescriptionLocalizations, want)
+		})
+	}
+}
+
+func TestSlashCommandDescriptions(t *testing.T) {
+	messageOption := descriptionCase{"message", messageOptionDescription, messageOptionDescriptionJa}
+	tests := []struct {
+		name    string
+		cmd     *discordgo.ApplicationCommand
+		command descriptionCase
+		options []descriptionCase
+	}{
+		{
+			name:    "poll",
+			cmd:     GetNativePollCommand(),
+			command: descriptionCase{"poll", "Create a date poll", "日程調整の投票を作成する"},
+			options: []descriptionCase{
+				{"title", "e.g. Team meetup — Poll title", "例: 定例会 — 投票のタイトル"},
+				{"start-date", "e.g. 08/31 — First date option", "例: 08/31 — 候補の初日"},
+				{"days", "e.g. 3 — Number of date options", "例: 3 — 候補の日数"},
+				{"duration", "e.g. 3 — Days the poll stays open", "例: 3 — 投票の受付日数"},
+			},
+		},
+		{
+			name:    "poll-end",
+			cmd:     EndSlashCommand(),
+			command: descriptionCase{"poll-end", "End a poll early", "投票を早期終了する"},
+			options: []descriptionCase{messageOption},
+		},
+		{
+			name:    "poll-delete",
+			cmd:     DeleteSlashCommand(),
+			command: descriptionCase{"poll-delete", "Delete your poll and its event", "投票とイベントを削除する"},
+			options: []descriptionCase{messageOption},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertCommandDescriptions(t, tt.cmd, tt.command, tt.options)
+		})
+	}
+}
