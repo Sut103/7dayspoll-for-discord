@@ -134,9 +134,30 @@ func assertDeferredEphemeral(t *testing.T, fake *fakePollSession) {
 	}
 }
 
-var editSucceededCalls = []string{
-	"ChannelMessage", "GuildScheduledEvents", "InteractionRespond", "GuildScheduledEventEdit", "InteractionResponseEdit",
+func assertDeferredRejection(t *testing.T, fake *fakePollSession, want string) {
+	t.Helper()
+	assertDeferredEphemeral(t, fake)
+	if got := editedContent(t, fake); got != want {
+		t.Errorf("content = %q, want %q", got, want)
+	}
 }
+
+func assertRejection(t *testing.T, fake *fakePollSession, deferred bool, want string) {
+	t.Helper()
+	if deferred {
+		assertDeferredRejection(t, fake, want)
+		return
+	}
+	assertEphemeralRejection(t, fake, want)
+}
+
+var editSucceededCalls = []string{
+	"ChannelMessage", "InteractionRespond", "GuildScheduledEvents", "GuildScheduledEventEdit", "InteractionResponseEdit",
+}
+
+var editEventRejectedCalls = []string{"ChannelMessage", "InteractionRespond", "GuildScheduledEvents", "InteractionResponseEdit"}
+
+var editPermissionRejectedCalls = []string{"ChannelMessage", "InteractionRespond", "InteractionResponseEdit"}
 
 func TestEditMessageCommand(t *testing.T) {
 	command := EditMessageCommand()
@@ -498,11 +519,10 @@ func TestHandleEditModal_InputRejections(t *testing.T) {
 				t.Fatalf("handleEditModal returned unexpected error: %v", err)
 			}
 
-			wantCalls := []string{"ChannelMessage", "GuildScheduledEvents", "InteractionRespond"}
-			if !reflect.DeepEqual(fake.calls, wantCalls) {
-				t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
+			if !reflect.DeepEqual(fake.calls, editEventRejectedCalls) {
+				t.Fatalf("calls = %v, want %v", fake.calls, editEventRejectedCalls)
 			}
-			assertEphemeralRejection(t, fake, tt.want)
+			assertDeferredRejection(t, fake, tt.want)
 		})
 	}
 }
@@ -516,6 +536,7 @@ func TestHandleEditModal_RevalidatesOnSubmit(t *testing.T) {
 		fake        *fakePollSession
 		interaction *discordgo.Interaction
 		wantCalls   []string
+		deferred    bool
 		want        string
 	}{
 		{
@@ -543,22 +564,33 @@ func TestHandleEditModal_RevalidatesOnSubmit(t *testing.T) {
 			name:        "a bystander submitting a crafted modal",
 			fake:        newEditSession(),
 			interaction: withEditModalData(inGuild(newBystanderInteraction()), "poll-edit:"+testPollMessageID, "12/20", "", ""),
-			wantCalls:   []string{"ChannelMessage", "InteractionRespond"},
+			wantCalls:   editPermissionRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditNoPermission,
 		},
 		{
 			name:        "the event started after the modal was shown",
 			fake:        &fakePollSession{channelMessageResult: newDeletablePollMessage(), guildScheduledEventsResult: []*discordgo.GuildScheduledEvent{started}},
 			interaction: editModalInteraction("12/20", "", ""),
-			wantCalls:   []string{"ChannelMessage", "GuildScheduledEvents", "InteractionRespond"},
+			wantCalls:   editEventRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditEventNotScheduled,
 		},
 		{
 			name:        "the event was deleted after the modal was shown",
 			fake:        &fakePollSession{channelMessageResult: newDeletablePollMessage()},
 			interaction: editModalInteraction("12/20", "", ""),
-			wantCalls:   []string{"ChannelMessage", "GuildScheduledEvents", "InteractionRespond"},
+			wantCalls:   editEventRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditEventNotFound,
+		},
+		{
+			name:        "the events cannot be fetched",
+			fake:        &fakePollSession{channelMessageResult: newDeletablePollMessage(), guildScheduledEventsErr: errors.New("boom")},
+			interaction: editModalInteraction("12/20", "", ""),
+			wantCalls:   editEventRejectedCalls,
+			deferred:    true,
+			want:        i18n.PollEditFailed,
 		},
 	}
 
@@ -570,7 +602,7 @@ func TestHandleEditModal_RevalidatesOnSubmit(t *testing.T) {
 			if !reflect.DeepEqual(tt.fake.calls, tt.wantCalls) {
 				t.Fatalf("calls = %v, want %v", tt.fake.calls, tt.wantCalls)
 			}
-			assertEphemeralRejection(t, tt.fake, tt.want)
+			assertRejection(t, tt.fake, tt.deferred, tt.want)
 		})
 	}
 }
@@ -589,6 +621,21 @@ func TestHandleEditModal_EditFailure(t *testing.T) {
 	}
 	if got := editedContent(t, fake); got != i18n.PollEditFailed {
 		t.Errorf("content = %q, want %q", got, i18n.PollEditFailed)
+	}
+}
+
+func TestHandleEditModal_DeferFailureStops(t *testing.T) {
+	wantErr := errors.New("defer failed")
+	fake := newEditSession()
+	fake.interactionRespondErr = wantErr
+
+	err := handleEditModal(fake, editModalInteraction("12/20", "19:00", "21:00"), testBotUserID, editNow)
+
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("err = %v, want %v", err, wantErr)
+	}
+	if want := []string{"ChannelMessage", "InteractionRespond"}; !reflect.DeepEqual(fake.calls, want) {
+		t.Fatalf("calls = %v, want %v", fake.calls, want)
 	}
 }
 
@@ -684,6 +731,7 @@ func TestEditFromSlash_Rejections(t *testing.T) {
 		fake        *fakePollSession
 		interaction *discordgo.Interaction
 		wantCalls   []string
+		deferred    bool
 		want        string
 	}{
 		{
@@ -704,28 +752,32 @@ func TestEditFromSlash_Rejections(t *testing.T) {
 			name:        "a bystander",
 			fake:        newEditSession(),
 			interaction: withEditSlashCommandData(inGuild(newBystanderInteraction()), testPollMessageID, stringOption("date", "bad")),
-			wantCalls:   []string{"ChannelMessage", "InteractionRespond"},
+			wantCalls:   editPermissionRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditNoPermission,
 		},
 		{
 			name:        "no linked event",
 			fake:        &fakePollSession{channelMessageResult: newDeletablePollMessage()},
 			interaction: withEditSlashCommandData(inGuild(newCreatorInteraction()), testPollMessageID, stringOption("date", "12/20")),
-			wantCalls:   []string{"ChannelMessage", "GuildScheduledEvents", "InteractionRespond"},
+			wantCalls:   editEventRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditEventNotFound,
 		},
 		{
 			name:        "an invalid time",
 			fake:        newEditSession(),
 			interaction: withEditSlashCommandData(inGuild(newCreatorInteraction()), testPollMessageID, stringOption("end-time", "9pm")),
-			wantCalls:   []string{"ChannelMessage", "GuildScheduledEvents", "InteractionRespond"},
+			wantCalls:   editEventRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditInvalidFormat,
 		},
 		{
 			name:        "a start in the past",
 			fake:        newEditSession(),
 			interaction: withEditSlashCommandData(inGuild(newCreatorInteraction()), testPollMessageID, stringOption("date", "12/01"), stringOption("start-time", "08:00")),
-			wantCalls:   []string{"ChannelMessage", "GuildScheduledEvents", "InteractionRespond"},
+			wantCalls:   editEventRejectedCalls,
+			deferred:    true,
 			want:        i18n.PollEditStartInPast,
 		},
 	}
@@ -738,7 +790,7 @@ func TestEditFromSlash_Rejections(t *testing.T) {
 			if !reflect.DeepEqual(tt.fake.calls, tt.wantCalls) {
 				t.Fatalf("calls = %v, want %v", tt.fake.calls, tt.wantCalls)
 			}
-			assertEphemeralRejection(t, tt.fake, tt.want)
+			assertRejection(t, tt.fake, tt.deferred, tt.want)
 		})
 	}
 }
