@@ -24,6 +24,18 @@
 | 3観点レビュアー | `.claude/agents/{architecture,security,performance}-reviewer.md` |
 | 文章レビュアー | `.claude/agents/japanese-writing-reviewer.md` |
 
+## コミットの作成者の設定
+
+最初のコミット前に一度だけ実行する。環境変数 `GIT_AUTHOR_NAME` が設定済みであれば不要。
+
+1. `mcp__github__get_me` でログイン名とIDを取得する
+2. Authorのみを設定する（Committerは変更しない）
+
+```bash
+git config author.name "<ログイン名>"
+git config author.email "<ID>+<ログイン名>@users.noreply.github.com"
+```
+
 ## GitHub操作
 
 - クラウドセッションでは GitHub MCP ツール（`mcp__github__*`）を使う
