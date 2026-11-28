@@ -19,3 +19,7 @@ jobs:
             echo "::error::PR title must follow Conventional Commits (see CONTRIBUTING.md): $TITLE"
             exit 1
           fi
+          if printf '%s' "$TITLE" | LC_ALL=C grep -q '[^ -~]'; then
+            echo "::error::PR title must be written in English (ASCII only, see CONTRIBUTING.md): $TITLE"
+            exit 1
+          fi
