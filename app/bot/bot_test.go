@@ -16,10 +16,9 @@ func TestResolveCommandKind(t *testing.T) {
 			wantOk:   true,
 		},
 		{
-			name:     "poll-classic maps to classic kind",
-			input:    "poll-classic",
-			wantKind: commandKindClassic,
-			wantOk:   true,
+			name:   "poll-classic is no longer supported",
+			input:  "poll-classic",
+			wantOk: false,
 		},
 		{
 			name:   "unknown command is not ok",

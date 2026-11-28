@@ -24,7 +24,6 @@ func NewBot(token string) *Bot {
 
 const (
 	commandKindNative         = "native"
-	commandKindClassic        = "classic"
 	commandKindEndPollMessage = "end-poll-message"
 	commandKindEndPollSlash   = "end-poll-slash"
 
@@ -42,8 +41,6 @@ func resolveCommandKind(name string) (kind string, ok bool) {
 	switch name {
 	case "poll":
 		return commandKindNative, true
-	case "poll-classic":
-		return commandKindClassic, true
 	case "End Poll":
 		return commandKindEndPollMessage, true
 	case "poll-end":
@@ -125,8 +122,6 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	switch kind {
 	case commandKindNative:
 		err = poll.NativePoll(s, i.Interaction)
-	case commandKindClassic:
-		err = poll.ClassicPoll(s, i.Interaction)
 	case commandKindEndPollMessage:
 		err = poll.EndFromMessage(s, i.Interaction)
 	case commandKindEndPollSlash:
@@ -141,23 +136,6 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 }
 
-func messageReactionAddEventHandler(s *discordgo.Session, event *discordgo.MessageReactionAdd) {
-	ctx := poll.NewAggregationContext(event.ChannelID, event.MessageID)
-	err := poll.AggregatePoll(ctx, s, event.MessageReaction)
-	if err != nil {
-		log.Println(err)
-		return
-	}
-}
-func messageReactionRemoveEventHandler(s *discordgo.Session, event *discordgo.MessageReactionRemove) {
-	ctx := poll.NewAggregationContext(event.ChannelID, event.MessageID)
-	err := poll.AggregatePoll(ctx, s, event.MessageReaction)
-	if err != nil {
-		log.Println(err)
-		return
-	}
-}
-
 func (b *Bot) Run() error {
 	s, err := discordgo.New(fmt.Sprintf("%s %s", "Bot", b.token))
 	if err != nil {
@@ -165,8 +143,6 @@ func (b *Bot) Run() error {
 	}
 
 	s.AddHandler(botHandler)
-	s.AddHandler(messageReactionAddEventHandler)
-	s.AddHandler(messageReactionRemoveEventHandler)
 	err = s.Open()
 	if err != nil {
 		return err

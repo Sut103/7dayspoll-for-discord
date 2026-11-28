@@ -2,6 +2,8 @@ package manage
 
 import (
 	"errors"
+	"slices"
+	"sort"
 	"testing"
 
 	"7dayspoll/poll"
@@ -11,7 +13,7 @@ import (
 
 const testAppID = "test-app-id"
 
-func TestRegister_CreatesNativeThenClassicCommands(t *testing.T) {
+func TestRegister_OverwritesGlobalCommandsInSingleCall(t *testing.T) {
 	fake := &fakeCommandSession{}
 
 	err := Register(fake, testAppID)
@@ -19,65 +21,49 @@ func TestRegister_CreatesNativeThenClassicCommands(t *testing.T) {
 		t.Fatalf("Register() returned unexpected error: %v", err)
 	}
 
-	if len(fake.createCalls) != 6 {
-		t.Fatalf("expected 6 ApplicationCommandCreate calls, got %d", len(fake.createCalls))
+	if len(fake.bulkOverwriteCalls) != 1 {
+		t.Fatalf("expected 1 ApplicationCommandBulkOverwrite call, got %d", len(fake.bulkOverwriteCalls))
 	}
-
-	nativeCmd := poll.GetNativePollCommand()
-	classicCmd := poll.GetClassicPollCommand()
-
-	first := fake.createCalls[0]
-	if first.appID != testAppID {
-		t.Errorf("call 1: appID = %q, want %q", first.appID, testAppID)
+	call := fake.bulkOverwriteCalls[0]
+	if call.appID != testAppID {
+		t.Errorf("appID = %q, want %q", call.appID, testAppID)
 	}
-	if first.guildID != "" {
-		t.Errorf("call 1: guildID = %q, want empty string", first.guildID)
-	}
-	if first.cmd.Name != nativeCmd.Name {
-		t.Errorf("call 1: cmd.Name = %q, want %q (native poll command)", first.cmd.Name, nativeCmd.Name)
-	}
-
-	second := fake.createCalls[1]
-	if second.appID != testAppID {
-		t.Errorf("call 2: appID = %q, want %q", second.appID, testAppID)
-	}
-	if second.guildID != "" {
-		t.Errorf("call 2: guildID = %q, want empty string", second.guildID)
-	}
-	if second.cmd.Name != classicCmd.Name {
-		t.Errorf("call 2: cmd.Name = %q, want %q (classic poll command)", second.cmd.Name, classicCmd.Name)
+	if call.guildID != "" {
+		t.Errorf("guildID = %q, want empty string", call.guildID)
 	}
 }
 
-func TestRegister_FirstCreateFails_ReturnsErrorAndSkipsSecond(t *testing.T) {
-	wantErr := errors.New("native command creation failed")
+func TestRegister_RegistersExactlyPollEndAndDeleteCommands(t *testing.T) {
+	fake := &fakeCommandSession{}
+
+	if err := Register(fake, testAppID); err != nil {
+		t.Fatalf("Register() returned unexpected error: %v", err)
+	}
+
+	if len(fake.bulkOverwriteCalls) != 1 {
+		t.Fatalf("expected 1 ApplicationCommandBulkOverwrite call, got %d", len(fake.bulkOverwriteCalls))
+	}
+	var got []string
+	for _, cmd := range fake.bulkOverwriteCalls[0].commands {
+		got = append(got, cmd.Name)
+	}
+	sort.Strings(got)
+	want := []string{"Delete Poll", "End Poll", "poll", "poll-delete", "poll-end"}
+	if !slices.Equal(got, want) {
+		t.Errorf("registered command names = %v, want %v", got, want)
+	}
+}
+
+func TestRegister_BulkOverwriteFails_ReturnsError(t *testing.T) {
+	wantErr := errors.New("bulk overwrite failed")
 	fake := &fakeCommandSession{
-		createErrs: []error{wantErr},
+		bulkOverwriteErr: wantErr,
 	}
 
 	err := Register(fake, testAppID)
 
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("Register() error = %v, want %v", err, wantErr)
-	}
-	if len(fake.createCalls) != 1 {
-		t.Fatalf("expected 1 ApplicationCommandCreate call (second should be skipped), got %d", len(fake.createCalls))
-	}
-}
-
-func TestRegister_SecondCreateFails_ReturnsError(t *testing.T) {
-	wantErr := errors.New("classic command creation failed")
-	fake := &fakeCommandSession{
-		createErrs: []error{nil, wantErr},
-	}
-
-	err := Register(fake, testAppID)
-
-	if !errors.Is(err, wantErr) {
-		t.Fatalf("Register() error = %v, want %v", err, wantErr)
-	}
-	if len(fake.createCalls) != 2 {
-		t.Fatalf("expected 2 ApplicationCommandCreate calls (first already happened), got %d", len(fake.createCalls))
 	}
 }
 
@@ -165,25 +151,6 @@ func TestDelete_MidLoopDeleteFails_ReturnsErrorAndStopsRemaining(t *testing.T) {
 	}
 }
 
-func TestRegister_IncludesPollEndCommands(t *testing.T) {
-	fake := &fakeCommandSession{}
-
-	if err := Register(fake, testAppID); err != nil {
-		t.Fatalf("Register() returned unexpected error: %v", err)
-	}
-
-	registered := make(map[string]bool, len(fake.createCalls))
-	for _, call := range fake.createCalls {
-		registered[call.cmd.Name] = true
-	}
-
-	for _, want := range []string{poll.EndMessageCommand().Name, poll.EndSlashCommand().Name} {
-		if !registered[want] {
-			t.Errorf("command %q was not registered (registered: %v)", want, registered)
-		}
-	}
-}
-
 func TestRegister_IncludesPollDeleteCommands(t *testing.T) {
 	fake := &fakeCommandSession{}
 
@@ -191,9 +158,12 @@ func TestRegister_IncludesPollDeleteCommands(t *testing.T) {
 		t.Fatalf("Register() returned unexpected error: %v", err)
 	}
 
-	registered := make(map[string]bool, len(fake.createCalls))
-	for _, call := range fake.createCalls {
-		registered[call.cmd.Name] = true
+	if len(fake.bulkOverwriteCalls) != 1 {
+		t.Fatalf("expected 1 ApplicationCommandBulkOverwrite call, got %d", len(fake.bulkOverwriteCalls))
+	}
+	registered := make(map[string]bool)
+	for _, cmd := range fake.bulkOverwriteCalls[0].commands {
+		registered[cmd.Name] = true
 	}
 
 	for _, want := range []string{poll.DeleteMessageCommand().Name, poll.DeleteSlashCommand().Name} {
