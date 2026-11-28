@@ -12,15 +12,11 @@ func Register(session commandSession, appID string) error {
 	log.Printf("Registering commands...\n")
 	commands := []*discordgo.ApplicationCommand{
 		poll.GetNativePollCommand(),
-		poll.GetClassicPollCommand(),
 		poll.EndMessageCommand(),
 		poll.EndSlashCommand(),
 	}
-	for _, command := range commands {
-		_, err := session.ApplicationCommandCreate(appID, "", command)
-		if err != nil {
-			return err
-		}
+	if _, err := session.ApplicationCommandBulkOverwrite(appID, "", commands); err != nil {
+		return err
 	}
 	log.Printf("Command registration completed successfully.\n")
 	return nil

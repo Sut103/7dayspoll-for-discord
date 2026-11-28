@@ -2,10 +2,10 @@ package manage
 
 import "github.com/bwmarrin/discordgo"
 
-type createCall struct {
-	appID   string
-	guildID string
-	cmd     *discordgo.ApplicationCommand
+type bulkOverwriteCall struct {
+	appID    string
+	guildID  string
+	commands []*discordgo.ApplicationCommand
 }
 
 type deleteCall struct {
@@ -16,9 +16,8 @@ type deleteCall struct {
 
 // fakeCommandSession is a hand-written test double for commandSession.
 type fakeCommandSession struct {
-	createCalls []createCall
-	// createErrs[i] is returned by the i-th ApplicationCommandCreate call; missing/nil means no error.
-	createErrs []error
+	bulkOverwriteCalls []bulkOverwriteCall
+	bulkOverwriteErr   error
 
 	applicationCommandsResult []*discordgo.ApplicationCommand
 	applicationCommandsErr    error
@@ -28,13 +27,12 @@ type fakeCommandSession struct {
 	deleteErrs []error
 }
 
-func (f *fakeCommandSession) ApplicationCommandCreate(appID string, guildID string, cmd *discordgo.ApplicationCommand, options ...discordgo.RequestOption) (*discordgo.ApplicationCommand, error) {
-	callIndex := len(f.createCalls)
-	f.createCalls = append(f.createCalls, createCall{appID: appID, guildID: guildID, cmd: cmd})
-	if callIndex < len(f.createErrs) && f.createErrs[callIndex] != nil {
-		return nil, f.createErrs[callIndex]
+func (f *fakeCommandSession) ApplicationCommandBulkOverwrite(appID string, guildID string, commands []*discordgo.ApplicationCommand, options ...discordgo.RequestOption) ([]*discordgo.ApplicationCommand, error) {
+	f.bulkOverwriteCalls = append(f.bulkOverwriteCalls, bulkOverwriteCall{appID: appID, guildID: guildID, commands: commands})
+	if f.bulkOverwriteErr != nil {
+		return nil, f.bulkOverwriteErr
 	}
-	return cmd, nil
+	return commands, nil
 }
 
 func (f *fakeCommandSession) ApplicationCommands(appID string, guildID string, options ...discordgo.RequestOption) ([]*discordgo.ApplicationCommand, error) {

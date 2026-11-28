@@ -17,7 +17,6 @@ The bot can create polls with 2-7 potential dates starting from a specified date
 - Customizable poll duration (1-32 days)
 - Automatically creates a guild scheduled event linked to the poll
 - End a poll early, before its duration is up
-- Classic reaction-based voting is still available via `/poll-classic`
 
 ## How to use 7DaysPoll on your Discord server
 
@@ -36,8 +35,6 @@ The bot supports the following slash commands:
 
 You can combine these parameters as needed:
 - `/poll title:Game Night start-date:05/15 days:5 duration:7` - Creates a poll titled "Game Night" with 5 days starting from May 15th, open for 7 days
-
-The classic embed-based poll with emoji reactions is still available as `/poll-classic`. It supports the same `title`, `start-date`, and `days` parameters and automatically counts unique voters via reactions.
 
 ### Ending a poll early
 A poll normally closes when its duration runs out. To close it sooner, either:
