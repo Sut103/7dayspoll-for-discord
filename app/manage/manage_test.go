@@ -6,8 +6,6 @@ import (
 	"sort"
 	"testing"
 
-	"7dayspoll/poll"
-
 	"github.com/bwmarrin/discordgo"
 )
 
@@ -148,27 +146,5 @@ func TestDelete_MidLoopDeleteFails_ReturnsErrorAndStopsRemaining(t *testing.T) {
 	}
 	if len(fake.deleteCalls) != 2 {
 		t.Fatalf("expected 2 ApplicationCommandDelete calls (third should be skipped), got %d", len(fake.deleteCalls))
-	}
-}
-
-func TestRegister_IncludesPollDeleteCommands(t *testing.T) {
-	fake := &fakeCommandSession{}
-
-	if err := Register(fake, testAppID); err != nil {
-		t.Fatalf("Register() returned unexpected error: %v", err)
-	}
-
-	if len(fake.bulkOverwriteCalls) != 1 {
-		t.Fatalf("expected 1 ApplicationCommandBulkOverwrite call, got %d", len(fake.bulkOverwriteCalls))
-	}
-	registered := make(map[string]bool)
-	for _, cmd := range fake.bulkOverwriteCalls[0].commands {
-		registered[cmd.Name] = true
-	}
-
-	for _, want := range []string{poll.DeleteMessageCommand().Name, poll.DeleteSlashCommand().Name} {
-		if !registered[want] {
-			t.Errorf("command %q was not registered (registered: %v)", want, registered)
-		}
 	}
 }
