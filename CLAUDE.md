@@ -28,3 +28,5 @@
 
 - クラウドセッションでは GitHub MCP ツール（`mcp__github__*`）を使う
 - ラベル更新（`issue_write`）はラベル一覧の全置換となるため、既存ラベルを保持したうえで付け替える
+- 署名のモデル・エフォートは、クラウドセッションでは `get_session`（`session_id` 省略）の `session_context.model`・`effort_level` から取得する
+- セッションの帰属表示行を付す場合は署名より前に置き、署名を末尾とする
