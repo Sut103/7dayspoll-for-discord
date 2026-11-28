@@ -124,6 +124,10 @@ func TestI18nByLocaleFieldsAreFilled(t *testing.T) {
 			for i := 0; i < v.NumField(); i++ {
 				checkFilled(t, v.Type().Field(i).Name, v.Field(i))
 			}
+
+			if got := len(i18n.Weekdays); got != 7 {
+				t.Errorf("Weekdays has %d elements, want 7 (indexed by time.Weekday)", got)
+			}
 		})
 	}
 }
