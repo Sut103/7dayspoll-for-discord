@@ -79,7 +79,7 @@ func (c *candidateCache) candidates(session pollSession, channelID, botUserID st
 
 	var candidates []candidate
 	for _, message := range messages {
-		// A poll owned by another application would always fail to expire anyway.
+		// Another application's poll can be neither ended nor deleted by this bot, so it is never a candidate.
 		if message == nil || message.Poll == nil || message.Author == nil || message.Author.ID != botUserID {
 			continue
 		}
