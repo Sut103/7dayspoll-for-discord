@@ -25,6 +25,8 @@ AGENTS.md の「Issue実装手順」を、以下のClaude Code固有事項に従
 
 セッションに指定ブランチがあればそれを使う。無ければ `ai/<Issue番号>-<英語slug>` を `main` から作成する。
 
+ワーカーへ委任する前に、CLAUDE.md の「コミットの作成者の設定」を実施する。
+
 ## 委任
 
 - `implementer` をAgentツールで起動し、作業単位ごとに CLAUDE.md の階層表から `model`・`effort` を指定する
