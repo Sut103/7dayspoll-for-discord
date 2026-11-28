@@ -163,11 +163,15 @@ func executeDeletion(session pollSession, interaction *discordgo.Interaction, me
 		return respondEphemeral(session, interaction, reason)
 	}
 
-	// Several deletions can outlast Discord's 3-second response window, so acknowledge first.
+	// Several deletions can outlast Discord's 3-second response window, so respond first. Disabling
+	// the buttons here, not after the deletion, keeps a repeated press from running a second deletion.
 	if err := session.InteractionRespond(interaction, &discordgo.InteractionResponse{
-		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+		Type: discordgo.InteractionResponseUpdateMessage,
+		Data: &discordgo.InteractionResponseData{
+			Components: deleteButtons(i18n, messageID, true),
+		},
 	}); err != nil {
-		log.Println("Failed to defer poll-delete interaction:", err)
+		log.Println("Failed to respond to poll-delete interaction:", err)
 		return err
 	}
 
