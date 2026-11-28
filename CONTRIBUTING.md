@@ -4,7 +4,8 @@
 
 ## 言語
 
-Issue・PR・レビューコメントは日本語で記述する。
+- 日本語: Issue・PR本文・レビューコメント
+- 英語: コミットメッセージ・PRタイトル
 
 ## 変更の流れ
 
@@ -19,7 +20,7 @@ Issue・PR・レビューコメントは日本語で記述する。
 
 ## コミットとPRタイトル
 
-[Conventional Commits 1.0.0](https://www.conventionalcommits.org/ja/v1.0.0/) に従う。PRタイトルも同様で、CI（`.github/workflows/pr-title.yml`）が検証する。
+[Conventional Commits 1.0.0](https://www.conventionalcommits.org/ja/v1.0.0/) に従う。PRタイトルも同様で、CI（`.github/workflows/pr-title.yml`）が検証する。コミットメッセージ（1行目・本文）とPRタイトルは英語で記述する。CIはPRタイトルの非ASCII文字を拒否する。
 
 ```
 <type>(<scope>)!: <summary>
