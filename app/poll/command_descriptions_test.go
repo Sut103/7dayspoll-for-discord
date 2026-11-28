@@ -87,6 +87,17 @@ func TestSlashCommandDescriptions(t *testing.T) {
 			command: descriptionCase{"poll-delete", "Delete your poll and its event", "投票とイベントを削除する"},
 			options: []descriptionCase{messageOption},
 		},
+		{
+			name:    "poll-edit",
+			cmd:     EditSlashCommand(),
+			command: descriptionCase{"poll-edit", "Change the date and time of your poll's event", "投票のイベントの日時を変更する"},
+			options: []descriptionCase{
+				messageOption,
+				{"date", "e.g. 08/31 — New event date (omit to keep current)", "例: 08/31 — イベントの新しい開催日（省略時は現在の値）"},
+				{"start-time", "e.g. 19:00 — New start time (omit to keep current)", "例: 19:00 — 新しい開始時刻（省略時は現在の値）"},
+				{"end-time", "e.g. 21:00 — New end time (omit to keep current)", "例: 21:00 — 新しい終了時刻（省略時は現在の値）"},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

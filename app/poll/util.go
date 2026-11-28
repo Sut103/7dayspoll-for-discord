@@ -7,27 +7,39 @@ import (
 )
 
 type I18n struct {
-	Weekdays               []string
-	Absence                string
-	DefaultTitle           string
-	VotingPeriod           string
-	PollMessage            string
-	PollNotFound           string
-	PollAlreadyEnded       string
-	PollEndNoPermission    string
-	PollEndFailed          string
-	PollEndSuccess         string
-	PollInvalidMessage     string
-	PollTargetNotFound     string
-	PollDeleteNoPermission string
-	PollDeleteConfirm      string
-	PollDeleteConfirmLabel string
-	PollDeleteCancelLabel  string
-	PollDeleteCanceled     string
-	PollDeleteSuccess      string
-	PollDeleteFailed       string
-	PollDeleteEventFailed  string
-	PollDeleteLinkFailed   string
+	Weekdays                  []string
+	Absence                   string
+	DefaultTitle              string
+	VotingPeriod              string
+	PollMessage               string
+	PollNotFound              string
+	PollAlreadyEnded          string
+	PollEndNoPermission       string
+	PollEndFailed             string
+	PollEndSuccess            string
+	PollInvalidMessage        string
+	PollTargetNotFound        string
+	PollDeleteNoPermission    string
+	PollDeleteConfirm         string
+	PollDeleteConfirmLabel    string
+	PollDeleteCancelLabel     string
+	PollDeleteCanceled        string
+	PollDeleteSuccess         string
+	PollDeleteFailed          string
+	PollDeleteEventFailed     string
+	PollDeleteLinkFailed      string
+	PollEditNoPermission      string
+	PollEditEventNotFound     string
+	PollEditEventNotScheduled string
+	PollEditInvalidFormat     string
+	PollEditInvalidRange      string
+	PollEditStartInPast       string
+	PollEditFailed            string
+	PollEditSuccess           string
+	PollEditModalTitle        string
+	PollEditDateLabel         string
+	PollEditStartTimeLabel    string
+	PollEditEndTimeLabel      string
 }
 
 var i18nByLocale = map[discordgo.Locale]I18n{
