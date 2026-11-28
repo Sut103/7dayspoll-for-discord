@@ -61,7 +61,7 @@ type pollOptions struct {
 	OptMap  map[string]*discordgo.ApplicationCommandInteractionDataOption
 }
 
-func parsePollOptions(interaction *discordgo.Interaction, i18n I18n) (*pollOptions, error) {
+func parsePollOptions(interaction *discordgo.Interaction, i18n I18n, now time.Time) (*pollOptions, error) {
 	// get timezone
 	timezone, err := GetTimeZone(interaction.Locale)
 	if err != nil {
@@ -92,7 +92,7 @@ func parsePollOptions(interaction *discordgo.Interaction, i18n I18n) (*pollOptio
 		}
 	}
 	// judgement start date
-	now := time.Now().In(timezone)
+	now = now.In(timezone)
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, timezone)
 	if date, ok := optMap["start-date"]; ok {
 		yearDate := fmt.Sprintf("%d/%s", now.Year(), date.StringValue())
