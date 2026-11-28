@@ -76,13 +76,46 @@ func TestResolveCommandKind_PollEnd(t *testing.T) {
 	}
 }
 
+func TestResolveCommandKind_PollDelete(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		wantKind string
+	}{
+		{
+			name:     "the message command maps to the message delete-poll kind",
+			input:    "Delete Poll",
+			wantKind: commandKindDeletePollMessage,
+		},
+		{
+			name:     "poll-delete maps to the slash delete-poll kind",
+			input:    "poll-delete",
+			wantKind: commandKindDeletePollSlash,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotKind, gotOk := resolveCommandKind(tt.input)
+			if !gotOk {
+				t.Fatalf("resolveCommandKind(%q) ok = false, want true", tt.input)
+			}
+			if gotKind != tt.wantKind {
+				t.Fatalf("resolveCommandKind(%q) kind = %q, want %q", tt.input, gotKind, tt.wantKind)
+			}
+		})
+	}
+}
+
 func TestResolveAutocompleteKind(t *testing.T) {
 	tests := []struct {
-		name   string
-		input  string
-		wantOk bool
+		name     string
+		input    string
+		wantKind string
+		wantOk   bool
 	}{
-		{name: "poll-end has autocomplete", input: "poll-end", wantOk: true},
+		{name: "poll-end has end autocomplete", input: "poll-end", wantKind: autocompleteKindEnd, wantOk: true},
+		{name: "poll-delete has delete autocomplete", input: "poll-delete", wantKind: autocompleteKindDelete, wantOk: true},
 		{name: "poll has no autocomplete", input: "poll", wantOk: false},
 		{name: "unknown command has no autocomplete", input: "unknown-command", wantOk: false},
 		{name: "empty string has no autocomplete", input: "", wantOk: false},
@@ -90,8 +123,38 @@ func TestResolveAutocompleteKind(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if gotOk := supportsAutocomplete(tt.input); gotOk != tt.wantOk {
-				t.Fatalf("supportsAutocomplete(%q) = %v, want %v", tt.input, gotOk, tt.wantOk)
+			gotKind, gotOk := resolveAutocompleteKind(tt.input)
+			if gotOk != tt.wantOk {
+				t.Fatalf("resolveAutocompleteKind(%q) ok = %v, want %v", tt.input, gotOk, tt.wantOk)
+			}
+			if tt.wantOk && gotKind != tt.wantKind {
+				t.Fatalf("resolveAutocompleteKind(%q) kind = %q, want %q", tt.input, gotKind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestResolveComponentKind(t *testing.T) {
+	tests := []struct {
+		name     string
+		customID string
+		wantKind string
+		wantOk   bool
+	}{
+		{name: "delete confirm button", customID: "poll-delete:confirm:222222222222222222", wantKind: componentKindDeletePoll, wantOk: true},
+		{name: "delete cancel button", customID: "poll-delete:cancel:222222222222222222", wantKind: componentKindDeletePoll, wantOk: true},
+		{name: "unrelated component is not ok", customID: "other:confirm:1", wantOk: false},
+		{name: "empty custom ID is not ok", customID: "", wantOk: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotKind, gotOk := resolveComponentKind(tt.customID)
+			if gotOk != tt.wantOk {
+				t.Fatalf("resolveComponentKind(%q) ok = %v, want %v", tt.customID, gotOk, tt.wantOk)
+			}
+			if tt.wantOk && gotKind != tt.wantKind {
+				t.Fatalf("resolveComponentKind(%q) kind = %q, want %q", tt.customID, gotKind, tt.wantKind)
 			}
 		})
 	}

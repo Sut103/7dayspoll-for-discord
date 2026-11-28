@@ -326,8 +326,8 @@ func TestEndFromMessage_UnresolvedTarget(t *testing.T) {
 		if !reflect.DeepEqual(fake.calls, wantCalls) {
 			t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 		}
-		if got := respondedContent(t, fake); got != i18n.PollEndTargetNotFound {
-			t.Errorf("content = %q, want %q", got, i18n.PollEndTargetNotFound)
+		if got := respondedContent(t, fake); got != i18n.PollTargetNotFound {
+			t.Errorf("content = %q, want %q", got, i18n.PollTargetNotFound)
 		}
 	}
 }
@@ -378,8 +378,8 @@ func TestEndFromSlash_InvalidMessage(t *testing.T) {
 			if !reflect.DeepEqual(fake.calls, wantCalls) {
 				t.Fatalf("calls = %v, want %v (an unparsable reference must not be fetched)", fake.calls, wantCalls)
 			}
-			if got := respondedContent(t, fake); got != i18n.PollEndInvalidMessage {
-				t.Errorf("content = %q, want %q", got, i18n.PollEndInvalidMessage)
+			if got := respondedContent(t, fake); got != i18n.PollInvalidMessage {
+				t.Errorf("content = %q, want %q", got, i18n.PollInvalidMessage)
 			}
 		})
 	}
@@ -403,8 +403,8 @@ func TestEndFromSlash_MissingOption(t *testing.T) {
 	if !reflect.DeepEqual(fake.calls, wantCalls) {
 		t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 	}
-	if got := respondedContent(t, fake); got != i18n.PollEndInvalidMessage {
-		t.Errorf("content = %q, want %q", got, i18n.PollEndInvalidMessage)
+	if got := respondedContent(t, fake); got != i18n.PollInvalidMessage {
+		t.Errorf("content = %q, want %q", got, i18n.PollInvalidMessage)
 	}
 }
 
@@ -424,8 +424,8 @@ func TestEndFromSlash_ChannelMessageError(t *testing.T) {
 		if !reflect.DeepEqual(fake.calls, wantCalls) {
 			t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 		}
-		if got := respondedContent(t, fake); got != i18n.PollEndTargetNotFound {
-			t.Errorf("content = %q, want %q", got, i18n.PollEndTargetNotFound)
+		if got := respondedContent(t, fake); got != i18n.PollTargetNotFound {
+			t.Errorf("content = %q, want %q", got, i18n.PollTargetNotFound)
 		}
 	}
 }
@@ -444,8 +444,8 @@ func TestEndFromSlash_NilMessageWithoutError(t *testing.T) {
 	if !reflect.DeepEqual(fake.calls, wantCalls) {
 		t.Fatalf("calls = %v, want %v", fake.calls, wantCalls)
 	}
-	if got := respondedContent(t, fake); got != i18n.PollEndTargetNotFound {
-		t.Errorf("content = %q, want %q", got, i18n.PollEndTargetNotFound)
+	if got := respondedContent(t, fake); got != i18n.PollTargetNotFound {
+		t.Errorf("content = %q, want %q", got, i18n.PollTargetNotFound)
 	}
 }
 

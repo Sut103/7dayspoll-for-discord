@@ -7,34 +7,52 @@ import (
 )
 
 type I18n struct {
-	Weekdays              []string
-	Absence               string
-	DefaultTitle          string
-	VotingPeriod          string
-	PollMessage           string
-	PollNotFound          string
-	PollAlreadyEnded      string
-	PollEndNoPermission   string
-	PollEndFailed         string
-	PollEndSuccess        string
-	PollEndInvalidMessage string
-	PollEndTargetNotFound string
+	Weekdays               []string
+	Absence                string
+	DefaultTitle           string
+	VotingPeriod           string
+	PollMessage            string
+	PollNotFound           string
+	PollAlreadyEnded       string
+	PollEndNoPermission    string
+	PollEndFailed          string
+	PollEndSuccess         string
+	PollInvalidMessage     string
+	PollTargetNotFound     string
+	PollDeleteNoPermission string
+	PollDeleteConfirm      string
+	PollDeleteConfirmLabel string
+	PollDeleteCancelLabel  string
+	PollDeleteCanceled     string
+	PollDeleteSuccess      string
+	PollDeleteFailed       string
+	PollDeleteEventFailed  string
+	PollDeleteLinkFailed   string
 }
 
 func GetI18n(lang discordgo.Locale) I18n {
 	return I18n{
-		Weekdays:              getWeekdays(lang),
-		Absence:               getAbsence(lang),
-		DefaultTitle:          getTitle(lang),
-		VotingPeriod:          getVotingPeriod(lang),
-		PollMessage:           getPollMessage(lang),
-		PollNotFound:          getPollNotFound(lang),
-		PollAlreadyEnded:      getPollAlreadyEnded(lang),
-		PollEndNoPermission:   getPollEndNoPermission(lang),
-		PollEndFailed:         getPollEndFailed(lang),
-		PollEndSuccess:        getPollEndSuccess(lang),
-		PollEndInvalidMessage: getPollEndInvalidMessage(lang),
-		PollEndTargetNotFound: getPollEndTargetNotFound(lang),
+		Weekdays:               getWeekdays(lang),
+		Absence:                getAbsence(lang),
+		DefaultTitle:           getTitle(lang),
+		VotingPeriod:           getVotingPeriod(lang),
+		PollMessage:            getPollMessage(lang),
+		PollNotFound:           getPollNotFound(lang),
+		PollAlreadyEnded:       getPollAlreadyEnded(lang),
+		PollEndNoPermission:    getPollEndNoPermission(lang),
+		PollEndFailed:          getPollEndFailed(lang),
+		PollEndSuccess:         getPollEndSuccess(lang),
+		PollInvalidMessage:     getPollInvalidMessage(lang),
+		PollTargetNotFound:     getPollTargetNotFound(lang),
+		PollDeleteNoPermission: getPollDeleteNoPermission(lang),
+		PollDeleteConfirm:      getPollDeleteConfirm(lang),
+		PollDeleteConfirmLabel: getPollDeleteConfirmLabel(lang),
+		PollDeleteCancelLabel:  getPollDeleteCancelLabel(lang),
+		PollDeleteCanceled:     getPollDeleteCanceled(lang),
+		PollDeleteSuccess:      getPollDeleteSuccess(lang),
+		PollDeleteFailed:       getPollDeleteFailed(lang),
+		PollDeleteEventFailed:  getPollDeleteEventFailed(lang),
+		PollDeleteLinkFailed:   getPollDeleteLinkFailed(lang),
 	}
 }
 
@@ -171,26 +189,134 @@ func getPollEndSuccess(lang discordgo.Locale) string {
 	return name
 }
 
-func getPollEndInvalidMessage(lang discordgo.Locale) string {
-	pollEndInvalidMessage := map[discordgo.Locale]string{
+func getPollInvalidMessage(lang discordgo.Locale) string {
+	pollInvalidMessage := map[discordgo.Locale]string{
 		discordgo.EnglishUS: "That doesn't look like a message in this channel. Use a message link or ID from this channel.",
 		discordgo.Japanese:  "このチャンネル内のメッセージとして認識できませんでした。このチャンネルのメッセージリンクかIDを指定してください。",
 	}
-	name, ok := pollEndInvalidMessage[lang]
+	name, ok := pollInvalidMessage[lang]
 	if !ok {
-		return pollEndInvalidMessage[discordgo.EnglishUS]
+		return pollInvalidMessage[discordgo.EnglishUS]
 	}
 	return name
 }
 
-func getPollEndTargetNotFound(lang discordgo.Locale) string {
-	pollEndTargetNotFound := map[discordgo.Locale]string{
+func getPollTargetNotFound(lang discordgo.Locale) string {
+	pollTargetNotFound := map[discordgo.Locale]string{
 		discordgo.EnglishUS: "That poll message could not be found in this channel.",
 		discordgo.Japanese:  "このチャンネルでその投票メッセージを見つけられませんでした。",
 	}
-	name, ok := pollEndTargetNotFound[lang]
+	name, ok := pollTargetNotFound[lang]
 	if !ok {
-		return pollEndTargetNotFound[discordgo.EnglishUS]
+		return pollTargetNotFound[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteNoPermission(lang discordgo.Locale) string {
+	pollDeleteNoPermission := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "Only the poll's creator can delete it.",
+		discordgo.Japanese:  "投票を削除できるのは投稿者のみです。",
+	}
+	name, ok := pollDeleteNoPermission[lang]
+	if !ok {
+		return pollDeleteNoPermission[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteConfirm(lang discordgo.Locale) string {
+	pollDeleteConfirm := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "Delete the poll \"%s\"? Its linked event and event link message will also be deleted.",
+		discordgo.Japanese:  "投票「%s」を削除しますか？紐付くイベントとイベントリンクのメッセージも削除されます。",
+	}
+	name, ok := pollDeleteConfirm[lang]
+	if !ok {
+		return pollDeleteConfirm[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteConfirmLabel(lang discordgo.Locale) string {
+	pollDeleteConfirmLabel := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "Delete",
+		discordgo.Japanese:  "削除する",
+	}
+	name, ok := pollDeleteConfirmLabel[lang]
+	if !ok {
+		return pollDeleteConfirmLabel[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteCancelLabel(lang discordgo.Locale) string {
+	pollDeleteCancelLabel := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "Cancel",
+		discordgo.Japanese:  "キャンセル",
+	}
+	name, ok := pollDeleteCancelLabel[lang]
+	if !ok {
+		return pollDeleteCancelLabel[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteCanceled(lang discordgo.Locale) string {
+	pollDeleteCanceled := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "Deletion canceled.",
+		discordgo.Japanese:  "削除をキャンセルしました。",
+	}
+	name, ok := pollDeleteCanceled[lang]
+	if !ok {
+		return pollDeleteCanceled[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteSuccess(lang discordgo.Locale) string {
+	pollDeleteSuccess := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "The poll has been deleted.",
+		discordgo.Japanese:  "投票を削除しました。",
+	}
+	name, ok := pollDeleteSuccess[lang]
+	if !ok {
+		return pollDeleteSuccess[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteFailed(lang discordgo.Locale) string {
+	pollDeleteFailed := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "Failed to delete the poll. Please try again.",
+		discordgo.Japanese:  "投票の削除に失敗しました。もう一度お試しください。",
+	}
+	name, ok := pollDeleteFailed[lang]
+	if !ok {
+		return pollDeleteFailed[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteEventFailed(lang discordgo.Locale) string {
+	pollDeleteEventFailed := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "The linked event could not be deleted. Please delete it manually.",
+		discordgo.Japanese:  "紐付くイベントを削除できませんでした。手動で削除してください。",
+	}
+	name, ok := pollDeleteEventFailed[lang]
+	if !ok {
+		return pollDeleteEventFailed[discordgo.EnglishUS]
+	}
+	return name
+}
+
+func getPollDeleteLinkFailed(lang discordgo.Locale) string {
+	pollDeleteLinkFailed := map[discordgo.Locale]string{
+		discordgo.EnglishUS: "The event link message could not be deleted. Please delete it manually.",
+		discordgo.Japanese:  "イベントリンクのメッセージを削除できませんでした。手動で削除してください。",
+	}
+	name, ok := pollDeleteLinkFailed[lang]
+	if !ok {
+		return pollDeleteLinkFailed[discordgo.EnglishUS]
 	}
 	return name
 }

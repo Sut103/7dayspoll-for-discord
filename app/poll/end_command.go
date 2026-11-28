@@ -36,33 +36,18 @@ func EndSlashCommand() *discordgo.ApplicationCommand {
 
 func EndFromMessage(session pollSession, interaction *discordgo.Interaction) error {
 	i18n := GetI18n(interaction.Locale)
-	data := interaction.ApplicationCommandData()
-
-	var message *discordgo.Message
-	if data.Resolved != nil {
-		message = data.Resolved.Messages[data.TargetID]
-	}
+	message, failure := targetFromMessageCommand(interaction, i18n)
 	if message == nil {
-		return respondEphemeral(session, interaction, i18n.PollEndTargetNotFound)
+		return respondEphemeral(session, interaction, failure)
 	}
 	return endPoll(session, interaction, message, i18n)
 }
 
 func EndFromSlash(session pollSession, interaction *discordgo.Interaction) error {
 	i18n := GetI18n(interaction.Locale)
-	options := interaction.ApplicationCommandData().Options
-	if len(options) == 0 {
-		return respondEphemeral(session, interaction, i18n.PollEndInvalidMessage)
-	}
-
-	messageID, err := resolveMessageID(options[0].StringValue(), interaction.ChannelID)
-	if err != nil {
-		return respondEphemeral(session, interaction, i18n.PollEndInvalidMessage)
-	}
-	// discordgo returns (nil, nil) when the response body is null.
-	message, err := session.ChannelMessage(interaction.ChannelID, messageID)
-	if err != nil || message == nil {
-		return respondEphemeral(session, interaction, i18n.PollEndTargetNotFound)
+	message, failure := targetFromSlash(session, interaction, i18n)
+	if message == nil {
+		return respondEphemeral(session, interaction, failure)
 	}
 	return endPoll(session, interaction, message, i18n)
 }

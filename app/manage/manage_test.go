@@ -31,7 +31,7 @@ func TestRegister_OverwritesGlobalCommandsInSingleCall(t *testing.T) {
 	}
 }
 
-func TestRegister_RegistersExactlyPollAndPollEndCommands(t *testing.T) {
+func TestRegister_RegistersExactlyPollEndAndDeleteCommands(t *testing.T) {
 	fake := &fakeCommandSession{}
 
 	if err := Register(fake, testAppID); err != nil {
@@ -46,7 +46,7 @@ func TestRegister_RegistersExactlyPollAndPollEndCommands(t *testing.T) {
 		got = append(got, cmd.Name)
 	}
 	sort.Strings(got)
-	want := []string{"End Poll", "poll", "poll-end"}
+	want := []string{"Delete Poll", "End Poll", "poll", "poll-delete", "poll-end"}
 	if !slices.Equal(got, want) {
 		t.Errorf("registered command names = %v, want %v", got, want)
 	}

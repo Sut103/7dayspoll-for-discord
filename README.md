@@ -44,6 +44,16 @@ A poll normally closes when its duration runs out. To close it sooner, either:
 
 Only the member who created the poll, or a member with the "Manage Messages" permission, can end it. `/poll-end` only accepts a message in the channel you run it from.
 
+### Deleting a poll
+To remove a poll together with its linked event, either:
+
+- Right-click (long-press on mobile) the poll message and choose **Apps → Delete Poll**
+- Run `/poll-delete message:[link or ID]` — start typing and the unfinished polls you created in the current channel are offered as suggestions
+
+After a confirmation button is pressed, the poll message, the linked scheduled event, and the message that links to the event are deleted. In a DM, only the poll is deleted.
+
+Only the member who created the poll can delete it. Unlike ending a poll, the "Manage Messages" permission does not allow deleting someone else's poll. A poll that has already ended cannot be deleted. `/poll-delete` only accepts a message in the channel you run it from.
+
 ## Development Environment
 
 ### Prerequisites

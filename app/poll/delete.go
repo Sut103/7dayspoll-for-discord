@@ -1,0 +1,121 @@
+package poll
+
+import (
+	"errors"
+	"log"
+	"strings"
+
+	"github.com/bwmarrin/discordgo"
+)
+
+type deletionResult struct {
+	pollDeleted bool
+	eventFailed bool
+	linkFailed  bool
+}
+
+func (r deletionResult) notice(i18n I18n) string {
+	if !r.pollDeleted {
+		return i18n.PollDeleteFailed
+	}
+	lines := []string{i18n.PollDeleteSuccess}
+	if r.eventFailed {
+		lines = append(lines, i18n.PollDeleteEventFailed)
+	}
+	if r.linkFailed {
+		lines = append(lines, i18n.PollDeleteLinkFailed)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func deletePollWithEvent(session pollSession, guildID string, pollMessage *discordgo.Message, botUserID string) deletionResult {
+	if err := session.ChannelMessageDelete(pollMessage.ChannelID, pollMessage.ID); err != nil {
+		log.Println("Failed to delete poll message:", err)
+		return deletionResult{}
+	}
+	result := deletionResult{pollDeleted: true}
+	// Guild scheduled events and their link messages only exist for polls created in a guild.
+	if guildID == "" {
+		return result
+	}
+
+	eventIDs, err := deleteLinkedEvents(session, guildID, pollMessage, botUserID)
+	if err != nil {
+		log.Println("Failed to delete the poll's scheduled event:", err)
+		result.eventFailed = true
+	}
+	if err := deleteEventLinks(session, guildID, pollMessage, botUserID, eventIDs); err != nil {
+		log.Println("Failed to delete the poll's event link message:", err)
+		result.linkFailed = true
+	}
+	return result
+}
+
+func deleteLinkedEvents(session pollSession, guildID string, pollMessage *discordgo.Message, botUserID string) ([]string, error) {
+	events, err := session.GuildScheduledEvents(guildID, false)
+	if err != nil {
+		return nil, err
+	}
+
+	pollURL := buildMessageURL(guildID, pollMessage.ChannelID, pollMessage.ID)
+	var eventIDs []string
+	var errs []error
+	for _, event := range events {
+		if event == nil || event.CreatorID != botUserID || event.EntityMetadata.Location != pollURL {
+			continue
+		}
+		eventIDs = append(eventIDs, event.ID)
+		if err := session.GuildScheduledEventDelete(guildID, event.ID); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return eventIDs, errors.Join(errs...)
+}
+
+func deleteEventLinks(session pollSession, guildID string, pollMessage *discordgo.Message, botUserID string, eventIDs []string) error {
+	messages, err := session.ChannelMessages(pollMessage.ChannelID, scanLimit, "", pollMessage.ID, "")
+	if err != nil {
+		return err
+	}
+
+	var errs []error
+	for _, link := range eventLinks(messages, guildID, pollMessage, botUserID, eventIDs) {
+		if err := session.ChannelMessageDelete(pollMessage.ChannelID, link.ID); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// The interaction ID ties the follow-up to its poll exactly; the event URL is a fallback
+// for when that metadata is missing.
+func eventLinks(messages []*discordgo.Message, guildID string, pollMessage *discordgo.Message, botUserID string, eventIDs []string) []*discordgo.Message {
+	eventURLs := make(map[string]bool, len(eventIDs))
+	for _, id := range eventIDs {
+		eventURLs[buildEventURL(guildID, id)] = true
+	}
+
+	var byInteraction, byEventURL []*discordgo.Message
+	for _, message := range messages {
+		if message == nil || message.Author == nil || message.Author.ID != botUserID {
+			continue
+		}
+		switch {
+		case fromSameInteraction(message, pollMessage):
+			byInteraction = append(byInteraction, message)
+		case eventURLs[message.Content]:
+			byEventURL = append(byEventURL, message)
+		}
+	}
+	if len(byInteraction) > 0 {
+		return byInteraction
+	}
+	return byEventURL
+}
+
+func fromSameInteraction(message, pollMessage *discordgo.Message) bool {
+	if message.ID == pollMessage.ID || message.InteractionMetadata == nil || pollMessage.InteractionMetadata == nil {
+		return false
+	}
+	return pollMessage.InteractionMetadata.ID != "" && message.InteractionMetadata.ID == pollMessage.InteractionMetadata.ID
+}
