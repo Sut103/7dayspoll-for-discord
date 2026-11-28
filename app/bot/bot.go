@@ -54,6 +54,10 @@ func resolveCommandKind(name string) (kind string, ok bool) {
 		return commandKindDeletePollMessage, true
 	case "poll-delete":
 		return commandKindDeletePollSlash, true
+	case "Edit Event":
+		return commandKindEditEventMessage, true
+	case "poll-edit":
+		return commandKindEditEventSlash, true
 	default:
 		return "", false
 	}
@@ -78,6 +82,9 @@ func resolveComponentKind(customID string) (kind string, ok bool) {
 }
 
 func resolveModalKind(customID string) (kind string, ok bool) {
+	if poll.IsEditModal(customID) {
+		return modalKindEditEvent, true
+	}
 	return "", false
 }
 
@@ -107,6 +114,18 @@ func handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) error
 	return nil
 }
 
+func handleModal(s *discordgo.Session, i *discordgo.InteractionCreate) error {
+	kind, ok := resolveModalKind(i.ModalSubmitData().CustomID)
+	if !ok {
+		return nil
+	}
+	switch kind {
+	case modalKindEditEvent:
+		return poll.HandleEditModal(s, i.Interaction, s.State.User.ID)
+	}
+	return nil
+}
+
 func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
 		if err := handleAutocomplete(s, i); err != nil {
@@ -116,6 +135,12 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	if i.Type == discordgo.InteractionMessageComponent {
 		if err := handleComponent(s, i); err != nil {
+			log.Println(err)
+		}
+		return
+	}
+	if i.Type == discordgo.InteractionModalSubmit {
+		if err := handleModal(s, i); err != nil {
 			log.Println(err)
 		}
 		return
@@ -139,6 +164,10 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		err = poll.DeleteFromMessage(s, i.Interaction, s.State.User.ID)
 	case commandKindDeletePollSlash:
 		err = poll.DeleteFromSlash(s, i.Interaction, s.State.User.ID)
+	case commandKindEditEventMessage:
+		err = poll.EditFromMessage(s, i.Interaction, s.State.User.ID)
+	case commandKindEditEventSlash:
+		err = poll.EditFromSlash(s, i.Interaction, s.State.User.ID)
 	}
 	if err != nil {
 		log.Println(err)
