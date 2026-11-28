@@ -165,9 +165,11 @@ func executeDeletion(session pollSession, interaction *discordgo.Interaction, me
 
 	// Several deletions can outlast Discord's 3-second response window, so respond first. Disabling
 	// the buttons here, not after the deletion, keeps a repeated press from running a second deletion.
+	// The content is resent because discordgo serializes an empty one, which would blank the message.
 	if err := session.InteractionRespond(interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseUpdateMessage,
 		Data: &discordgo.InteractionResponseData{
+			Content:    fmt.Sprintf(i18n.PollDeleteConfirm, message.Poll.Question.Text),
 			Components: deleteButtons(i18n, messageID, true),
 		},
 	}); err != nil {
