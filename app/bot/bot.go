@@ -30,10 +30,15 @@ const (
 	commandKindDeletePollMessage = "delete-poll-message"
 	commandKindDeletePollSlash   = "delete-poll-slash"
 
+	commandKindEditEventMessage = "edit-event-message"
+	commandKindEditEventSlash   = "edit-event-slash"
+
 	autocompleteKindEnd    = "end"
 	autocompleteKindDelete = "delete"
 
 	componentKindDeletePoll = "delete-poll"
+
+	modalKindEditEvent = "edit-event"
 )
 
 // resolveCommandKind is pure: no discordgo dependency.
@@ -69,6 +74,10 @@ func resolveComponentKind(customID string) (kind string, ok bool) {
 	if poll.IsDeleteButton(customID) {
 		return componentKindDeletePoll, true
 	}
+	return "", false
+}
+
+func resolveModalKind(customID string) (kind string, ok bool) {
 	return "", false
 }
 
