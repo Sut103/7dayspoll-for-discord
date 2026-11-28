@@ -91,7 +91,7 @@ CI runs the build and the tests automatically on every pull request and on every
 To build the Docker image:
 
 ```bash
-docker build -t 7dayspoll .
+docker build -t discord-7dayspoll .
 ```
 
 This will create a Docker image optimized for arm64 architecture.
@@ -107,7 +107,7 @@ This will create a Docker image optimized for arm64 architecture.
 
 2. Run the Docker container:
    ```bash
-   docker run --env-file .env 7dayspoll
+   docker run --env-file .env discord-7dayspoll
    ```
 
 ### Manual Deployment
