@@ -2,32 +2,10 @@ package poll
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
 )
-
-type votingEventTitle struct {
-	Title    string
-	I18n     I18n
-	Location *time.Location
-}
-
-func parseVotingEventTitle(eventName string) (votingEventTitle, bool, error) {
-	for locale, i18n := range i18nByLocale {
-		title, found := strings.CutPrefix(eventName, i18n.VotingPeriod)
-		if !found {
-			continue
-		}
-		location, err := GetTimeZone(locale)
-		if err != nil {
-			return votingEventTitle{}, false, err
-		}
-		return votingEventTitle{Title: title, I18n: i18n, Location: location}, true, nil
-	}
-	return votingEventTitle{}, false, nil
-}
 
 func resolveConfirmedDay(p *discordgo.Poll, i18n I18n, eventStart time.Time, location *time.Location, now time.Time) (time.Time, bool) {
 	if p == nil || p.Results == nil {

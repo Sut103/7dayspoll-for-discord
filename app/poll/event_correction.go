@@ -39,7 +39,7 @@ func correctEventsFromResultMessage(session pollSession, message *discordgo.Mess
 	if err != nil {
 		return err
 	}
-	return correctLinkedEvents(session, message.GuildID, events, pollMessage, now)
+	return correctLinkedEvents(session, message.GuildID, events, pollMessage, botUserID, now)
 }
 
 func correctEventsOnStartup(session pollSession, guildIDs []string, botUserID string, now time.Time) error {
@@ -78,19 +78,18 @@ func correctGuildEvents(session pollSession, guildID, botUserID string, now time
 		if !isFinalizedBotPoll(pollMessage, botUserID) {
 			continue
 		}
-		if err := correctLinkedEvents(session, guildID, events, pollMessage, now); err != nil {
+		if err := correctLinkedEvents(session, guildID, events, pollMessage, botUserID, now); err != nil {
 			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)
 }
 
-func correctLinkedEvents(session pollSession, guildID string, events []*discordgo.GuildScheduledEvent, pollMessage *discordgo.Message, now time.Time) error {
-	creatorID := pollMessage.Author.ID
+func correctLinkedEvents(session pollSession, guildID string, events []*discordgo.GuildScheduledEvent, pollMessage *discordgo.Message, botUserID string, now time.Time) error {
 	pollURL := buildMessageURL(guildID, pollMessage.ChannelID, pollMessage.ID)
 	var errs []error
 	for _, event := range events {
-		if !isLinkedEvent(event, creatorID, pollURL) || event.Status != discordgo.GuildScheduledEventStatusScheduled {
+		if !isLinkedEvent(event, botUserID, pollURL) || event.Status != discordgo.GuildScheduledEventStatusScheduled {
 			continue
 		}
 		if err := correctEvent(session, guildID, event, pollMessage.Poll, now); err != nil {
@@ -140,15 +139,6 @@ func isPendingVotingEvent(event *discordgo.GuildScheduledEvent, botUserID string
 		event.CreatorID == botUserID &&
 		event.Status == discordgo.GuildScheduledEventStatusScheduled &&
 		hasVotingPrefix(event.Name)
-}
-
-func hasVotingPrefix(eventName string) bool {
-	for _, i18n := range i18nByLocale {
-		if strings.HasPrefix(eventName, i18n.VotingPeriod) {
-			return true
-		}
-	}
-	return false
 }
 
 func parsePollMessageURL(location, guildID string) (channelID, messageID string, ok bool) {

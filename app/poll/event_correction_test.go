@@ -87,26 +87,11 @@ func assertEdit(t *testing.T, edit scheduledEventEdit, guildID, eventID, name st
 	}
 }
 
-func TestPollSessionExposesScheduledEventEdit(t *testing.T) {
-	fake := &fakePollSession{}
-	var session pollSession = fake
-	params := &discordgo.GuildScheduledEventParams{Name: "edited"}
-
-	if _, err := session.GuildScheduledEventEdit("guild-1", "event-1", params); err != nil {
-		t.Fatalf("GuildScheduledEventEdit() = %v, want nil", err)
-	}
-
-	want := []scheduledEventEdit{{guildID: "guild-1", eventID: "event-1", params: params}}
-	if !reflect.DeepEqual(fake.guildScheduledEventEdits, want) {
-		t.Errorf("edits = %+v, want %+v", fake.guildScheduledEventEdits, want)
-	}
-}
-
 func TestCorrectLinkedEvents_EditsNameAndTimes(t *testing.T) {
 	fake := &fakePollSession{}
 	events := []*discordgo.GuildScheduledEvent{newVotingEvent(t, testEventID, pollMessageURL())}
 
-	err := correctLinkedEvents(fake, testGuildID, events, newFinalizedPollMessage(testPollMessageID), tokyoDate(t, time.September, 1, 12, 0, 0))
+	err := correctLinkedEvents(fake, testGuildID, events, newFinalizedPollMessage(testPollMessageID), testBotUserID, tokyoDate(t, time.September, 1, 12, 0, 0))
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -127,7 +112,7 @@ func TestCorrectLinkedEvents_StripsEnglishPrefix(t *testing.T) {
 	pollMessage.Poll = newPollWithVotes([]answerVotes{{"09/02 (Tue)", 2}, {"Absence", 4}})
 	now := time.Date(2025, 9, 1, 12, 0, 0, 0, time.Local)
 
-	if err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, pollMessage, now); err != nil {
+	if err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, pollMessage, testBotUserID, now); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -142,7 +127,7 @@ func TestCorrectLinkedEvents_PastMidnightStartsOneMinuteFromNow(t *testing.T) {
 	fake := &fakePollSession{}
 	events := []*discordgo.GuildScheduledEvent{newVotingEvent(t, testEventID, pollMessageURL())}
 
-	err := correctLinkedEvents(fake, testGuildID, events, newFinalizedPollMessage(testPollMessageID), tokyoDate(t, time.September, 3, 10, 30, 0))
+	err := correctLinkedEvents(fake, testGuildID, events, newFinalizedPollMessage(testPollMessageID), testBotUserID, tokyoDate(t, time.September, 3, 10, 30, 0))
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -169,7 +154,7 @@ func TestCorrectLinkedEvents_EmptyTitleFallsBackToDefault(t *testing.T) {
 			event := newVotingEvent(t, testEventID, pollMessageURL())
 			event.Name = tt.eventName
 
-			err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, newFinalizedPollMessage(testPollMessageID), tokyoDate(t, time.September, 1, 12, 0, 0))
+			err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, newFinalizedPollMessage(testPollMessageID), testBotUserID, tokyoDate(t, time.September, 1, 12, 0, 0))
 
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
@@ -239,7 +224,7 @@ func TestCorrectLinkedEvents_DoesNotEdit(t *testing.T) {
 				now = tokyoDate(t, time.September, 1, 12, 0, 0)
 			}
 
-			if err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, pollMessage, now); err != nil {
+			if err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, pollMessage, testBotUserID, now); err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
 
@@ -258,7 +243,7 @@ func TestCorrectLinkedEvents_EditFailureDoesNotStopOtherEvents(t *testing.T) {
 		newVotingEvent(t, "event-b", pollMessageURL()),
 	}
 
-	err := correctLinkedEvents(fake, testGuildID, events, newFinalizedPollMessage(testPollMessageID), tokyoDate(t, time.September, 1, 12, 0, 0))
+	err := correctLinkedEvents(fake, testGuildID, events, newFinalizedPollMessage(testPollMessageID), testBotUserID, tokyoDate(t, time.September, 1, 12, 0, 0))
 
 	if !errors.Is(err, editErr) {
 		t.Errorf("err = %v, want %v", err, editErr)
