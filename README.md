@@ -59,7 +59,7 @@ Only the member who created the poll can delete it. Unlike ending a poll, the "M
 To change the date and time of the event linked to a poll, either:
 
 - Right-click (long-press on mobile) the poll message and choose **Apps → Edit Event** — a form opens with the current date (MM/DD), start time (HH:MM), and end time (HH:MM) filled in. Leave a field unchanged to keep its current value
-- Run `/poll-edit message:[link or ID] date:[MM/DD] start-time:[HH:MM] end-time:[HH:MM]` — omitted options keep their current values
+- Run `/poll-edit message:[link or ID] date:[MM/DD] start-time:[HH:MM] end-time:[HH:MM]` — start typing in `message` and the polls you created in the current channel, including ended ones, are offered as suggestions. Omitted options keep their current values
 
 Only the member who created the poll can edit its event, and only while the event has not started yet (scheduled). Times are interpreted on the event date, so a range that crosses midnight is not accepted. The start must be before the end and in the future. Dates and times are interpreted in the time zone matching your Discord language setting (for example, Asia/Tokyo for Japanese). The event's title and location are not changed. `/poll-edit` only accepts a message in the channel you run it from.
 
