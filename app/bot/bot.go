@@ -179,6 +179,37 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 }
 
+func readyGuildIDs(r *discordgo.Ready) []string {
+	if r == nil {
+		return nil
+	}
+	var ids []string
+	for _, guild := range r.Guilds {
+		if guild != nil && guild.ID != "" {
+			ids = append(ids, guild.ID)
+		}
+	}
+	return ids
+}
+
+func readyHandler(s *discordgo.Session, r *discordgo.Ready) {
+	if r.User == nil {
+		return
+	}
+	if err := poll.CorrectEventsOnStartup(s, readyGuildIDs(r), r.User.ID); err != nil {
+		log.Println("Failed to correct events of ended polls:", err)
+	}
+}
+
+func messageCreateHandler(s *discordgo.Session, m *discordgo.MessageCreate) {
+	if s.State.User == nil {
+		return
+	}
+	if err := poll.CorrectEventsFromResultMessage(s, m.Message, s.State.User.ID); err != nil {
+		log.Println("Failed to correct the ended poll's event:", err)
+	}
+}
+
 func (b *Bot) Run() error {
 	s, err := discordgo.New(fmt.Sprintf("%s %s", "Bot", b.token))
 	if err != nil {
@@ -186,6 +217,8 @@ func (b *Bot) Run() error {
 	}
 
 	s.AddHandler(botHandler)
+	s.AddHandler(readyHandler)
+	s.AddHandler(messageCreateHandler)
 	err = s.Open()
 	if err != nil {
 		return err

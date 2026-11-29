@@ -1,6 +1,11 @@
 package bot
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+
+	"github.com/bwmarrin/discordgo"
+)
 
 func TestResolveCommandKind(t *testing.T) {
 	tests := []struct {
@@ -189,6 +194,22 @@ func TestResolveComponentKind(t *testing.T) {
 				t.Fatalf("resolveComponentKind(%q) kind = %q, want %q", tt.customID, gotKind, tt.wantKind)
 			}
 		})
+	}
+}
+
+func TestReadyGuildIDs(t *testing.T) {
+	ready := &discordgo.Ready{Guilds: []*discordgo.Guild{{ID: "guild-1"}, nil, {ID: "guild-2"}, {ID: ""}}}
+
+	got := readyGuildIDs(ready)
+
+	if want := []string{"guild-1", "guild-2"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("readyGuildIDs() = %v, want %v", got, want)
+	}
+}
+
+func TestReadyGuildIDs_NilReady(t *testing.T) {
+	if got := readyGuildIDs(nil); len(got) != 0 {
+		t.Errorf("readyGuildIDs(nil) = %v, want empty", got)
 	}
 }
 
