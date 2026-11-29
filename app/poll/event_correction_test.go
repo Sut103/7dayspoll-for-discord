@@ -110,6 +110,8 @@ func TestCorrectLinkedEvents_StripsEnglishPrefix(t *testing.T) {
 	event := newVotingEvent(t, testEventID, pollMessageURL())
 	event.Name = "(🗳️Voting)Team dinner"
 	event.ScheduledStartTime = time.Date(2025, 9, 7, 0, 0, 0, 0, time.Local)
+	englishEnd := time.Date(2025, 9, 7, 23, 59, 59, 0, time.Local)
+	event.ScheduledEndTime = &englishEnd
 	pollMessage := newFinalizedPollMessage(testPollMessageID)
 	pollMessage.Poll = newPollWithVotes([]answerVotes{{"09/02 (Tue)", 2}, {"Absence", 4}})
 	now := time.Date(2025, 9, 1, 12, 0, 0, 0, time.Local)
