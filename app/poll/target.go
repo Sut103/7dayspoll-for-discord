@@ -2,6 +2,19 @@ package poll
 
 import "github.com/bwmarrin/discordgo"
 
+const messageOptionName = "message"
+
+func messageOption() *discordgo.ApplicationCommandOption {
+	return &discordgo.ApplicationCommandOption{
+		Name:                     messageOptionName,
+		Description:              "e.g. https://discord.com/channels/... or 123456789012345678 — Poll message link or ID",
+		DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: https://discord.com/channels/... または 123456789012345678 — 投票メッセージのリンクまたはID"},
+		Type:                     discordgo.ApplicationCommandOptionString,
+		Required:                 true,
+		Autocomplete:             true,
+	}
+}
+
 func targetFromMessageCommand(interaction *discordgo.Interaction, i18n I18n) (*discordgo.Message, string) {
 	data := interaction.ApplicationCommandData()
 	if data.Resolved != nil {
@@ -13,7 +26,7 @@ func targetFromMessageCommand(interaction *discordgo.Interaction, i18n I18n) (*d
 }
 
 func targetFromSlash(session pollSession, interaction *discordgo.Interaction, i18n I18n) (*discordgo.Message, string) {
-	option := slashOption(interaction, "message")
+	option := slashOption(interaction, messageOptionName)
 	if option == nil {
 		return nil, i18n.PollInvalidMessage
 	}

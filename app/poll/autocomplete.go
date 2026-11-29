@@ -153,7 +153,7 @@ func createdBy(executorID string) func(candidate) bool {
 }
 
 func (c *candidateCache) respondWithChoices(session pollSession, interaction *discordgo.Interaction, botUserID string, keep func(candidate) bool) error {
-	option := slashOption(interaction, "message")
+	option := slashOption(interaction, messageOptionName)
 	if option == nil {
 		return respondAutocomplete(session, interaction, nil)
 	}

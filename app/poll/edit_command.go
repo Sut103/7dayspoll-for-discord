@@ -34,14 +34,7 @@ func EditSlashCommand() *discordgo.ApplicationCommand {
 		Description:              "Change the date and time of your poll's event",
 		DescriptionLocalizations: &map[discordgo.Locale]string{discordgo.Japanese: "投票のイベントの日時を変更する"},
 		Options: []*discordgo.ApplicationCommandOption{
-			{
-				Name:                     "message",
-				Description:              "e.g. https://discord.com/channels/... or 123456789012345678 — Poll message link or ID",
-				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: https://discord.com/channels/... または 123456789012345678 — 投票メッセージのリンクまたはID"},
-				Type:                     discordgo.ApplicationCommandOptionString,
-				Required:                 true,
-				Autocomplete:             true,
-			},
+			messageOption(),
 			{
 				Name:                     editDateField,
 				Description:              "e.g. 08/31 — New event date (omit to keep current)",
