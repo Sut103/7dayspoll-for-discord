@@ -76,10 +76,15 @@ func endOfDay(day time.Time) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day(), 23, 59, 59, 0, day.Location())
 }
 
-func resolveCorrectedEventTimes(confirmedDay, now time.Time) (time.Time, time.Time) {
-	start := confirmedDay
+func resolveCorrectedEventTimes(confirmedDay, currentStart time.Time, currentEnd *time.Time, now time.Time) (time.Time, time.Time) {
+	location := confirmedDay.Location()
+	start, _ := atClock(confirmedDay, "", currentStart.In(location))
 	if start.Before(now) {
 		start = now.Add(1 * time.Minute)
 	}
-	return start, endOfDay(confirmedDay)
+	end := endOfDay(confirmedDay)
+	if currentEnd != nil {
+		end, _ = atClock(confirmedDay, "", currentEnd.In(location))
+	}
+	return start, end
 }
