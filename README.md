@@ -1,4 +1,7 @@
 ![linkedin_banner_image_1](https://github.com/Sut103/7DaysPoll-for-Discord/assets/18696845/df4b8411-1915-4d1b-81a2-381c2d8e5324)
+
+English | [日本語](README.ja.md)
+
 # discord-7dayspoll
 
 ## Overview
