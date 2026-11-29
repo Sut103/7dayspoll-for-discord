@@ -24,6 +24,8 @@ func newVotingEvent(t *testing.T, id, location string) *discordgo.GuildScheduled
 	event.Name = testVotingEventName
 	event.Status = discordgo.GuildScheduledEventStatusScheduled
 	event.ScheduledStartTime = tokyoDate(t, time.September, 7, 0, 0, 0)
+	end := tokyoDate(t, time.September, 7, 23, 59, 59)
+	event.ScheduledEndTime = &end
 	return event
 }
 
@@ -139,6 +141,49 @@ func TestCorrectLinkedEvents_PastMidnightStartsOneMinuteFromNow(t *testing.T) {
 		tokyoDate(t, time.September, 3, 10, 31, 0), tokyoDate(t, time.September, 3, 23, 59, 59))
 }
 
+func TestCorrectLinkedEvents_KeepsEditedClockTimes(t *testing.T) {
+	tests := []struct {
+		name  string
+		start time.Time
+		end   *time.Time
+		now   time.Time
+		want  [2]time.Time
+	}{
+		{"future day", tokyoDate(t, time.September, 7, 19, 0, 0), ptrTime(tokyoDate(t, time.September, 7, 21, 30, 0)),
+			tokyoDate(t, time.September, 1, 12, 0, 0),
+			[2]time.Time{tokyoDate(t, time.September, 3, 19, 0, 0), tokyoDate(t, time.September, 3, 21, 30, 0)}},
+		{"stored in UTC", tokyoDate(t, time.September, 7, 19, 0, 0).UTC(), ptrTime(tokyoDate(t, time.September, 7, 21, 30, 0).UTC()),
+			tokyoDate(t, time.September, 1, 12, 0, 0),
+			[2]time.Time{tokyoDate(t, time.September, 3, 19, 0, 0), tokyoDate(t, time.September, 3, 21, 30, 0)}},
+		{"confirmed day is today and start has passed", tokyoDate(t, time.September, 7, 19, 0, 0), ptrTime(tokyoDate(t, time.September, 7, 21, 30, 0)),
+			tokyoDate(t, time.September, 3, 20, 0, 0),
+			[2]time.Time{tokyoDate(t, time.September, 3, 20, 1, 0), tokyoDate(t, time.September, 3, 21, 30, 0)}},
+		{"no end time falls back to the end of the day", tokyoDate(t, time.September, 7, 19, 0, 0), nil,
+			tokyoDate(t, time.September, 1, 12, 0, 0),
+			[2]time.Time{tokyoDate(t, time.September, 3, 19, 0, 0), tokyoDate(t, time.September, 3, 23, 59, 59)}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &fakePollSession{}
+			event := newVotingEvent(t, testEventID, pollMessageURL())
+			event.ScheduledStartTime, event.ScheduledEndTime = tt.start, tt.end
+
+			err := correctLinkedEvents(fake, testGuildID, []*discordgo.GuildScheduledEvent{event}, newFinalizedPollMessage(testPollMessageID), testBotUserID, tt.now)
+
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if len(fake.guildScheduledEventEdits) != 1 {
+				t.Fatalf("edits = %+v, want exactly one", fake.guildScheduledEventEdits)
+			}
+			assertEdit(t, fake.guildScheduledEventEdits[0], testGuildID, testEventID, "懇親会", tt.want[0], tt.want[1])
+		})
+	}
+}
+
+func ptrTime(v time.Time) *time.Time { return &v }
+
 func TestCorrectLinkedEvents_EmptyTitleFallsBackToDefault(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -206,6 +251,12 @@ func TestCorrectLinkedEvents_DoesNotEdit(t *testing.T) {
 		{name: "only absence votes", poll: newResultPoll(0, 0, 0, 4)},
 		{name: "every top day has passed", now: tokyoDate(t, time.September, 4, 0, 0, 0)},
 		{name: "start would pass the end of the confirmed day", now: tokyoDate(t, time.September, 3, 23, 59, 30)},
+		{name: "start and end both passed on the confirmed day", event: func(t *testing.T) *discordgo.GuildScheduledEvent {
+			event := newVotingEvent(t, testEventID, pollMessageURL())
+			event.ScheduledStartTime = tokyoDate(t, time.September, 7, 19, 0, 0)
+			event.ScheduledEndTime = ptrTime(tokyoDate(t, time.September, 7, 21, 30, 0))
+			return event
+		}, now: tokyoDate(t, time.September, 3, 22, 0, 0)},
 	}
 
 	for _, tt := range tests {
