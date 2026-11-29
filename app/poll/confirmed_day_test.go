@@ -129,7 +129,7 @@ func TestResolveCorrectedEventTimes(t *testing.T) {
 		{"edited clock times are kept", at(25, 19, 0, 0), ptr(at(25, 21, 30, 0)), at(25, 12, 0, 0), at(29, 19, 0, 0), at(29, 21, 30, 0)},
 		{"clock times held in another zone are read in the confirmed day's zone", at(25, 19, 0, 0).UTC(), ptr(at(25, 21, 30, 0).UTC()), at(25, 12, 0, 0), at(29, 19, 0, 0), at(29, 21, 30, 0)},
 		{"past start today is bumped to now plus one minute", at(25, 0, 0, 0), ptr(at(25, 23, 59, 59)), at(29, 10, 30, 0), at(29, 10, 31, 0), at(29, 23, 59, 59)},
-		{"past start today keeps the edited end", at(25, 19, 0, 0), ptr(at(25, 21, 30, 0)), at(29, 10, 30, 0), at(29, 10, 31, 0), at(29, 21, 30, 0)},
+		{"past start today keeps the edited end", at(25, 19, 0, 0), ptr(at(25, 21, 30, 0)), at(29, 20, 0, 0), at(29, 20, 1, 0), at(29, 21, 30, 0)},
 		{"start already past and end also past yields start after end", at(25, 19, 0, 0), ptr(at(25, 21, 30, 0)), at(29, 21, 45, 0), at(29, 21, 46, 0), at(29, 21, 30, 0)},
 		{"missing end falls back to the end of the confirmed day", at(25, 19, 0, 0), nil, at(25, 12, 0, 0), at(29, 19, 0, 0), at(29, 23, 59, 59)},
 	}
