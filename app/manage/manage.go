@@ -16,6 +16,8 @@ func Register(session commandSession, appID string) error {
 		poll.EndSlashCommand(),
 		poll.DeleteMessageCommand(),
 		poll.DeleteSlashCommand(),
+		poll.EditMessageCommand(),
+		poll.EditSlashCommand(),
 	}
 	if _, err := session.ApplicationCommandBulkOverwrite(appID, "", commands); err != nil {
 		return err

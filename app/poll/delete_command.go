@@ -31,14 +31,7 @@ func DeleteSlashCommand() *discordgo.ApplicationCommand {
 		Description:              "Delete your poll and its event",
 		DescriptionLocalizations: &map[discordgo.Locale]string{discordgo.Japanese: "投票とイベントを削除する"},
 		Options: []*discordgo.ApplicationCommandOption{
-			{
-				Name:                     "message",
-				Description:              "e.g. https://discord.com/channels/... or 123456789012345678 — Poll message link or ID",
-				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: https://discord.com/channels/... または 123456789012345678 — 投票メッセージのリンクまたはID"},
-				Type:                     discordgo.ApplicationCommandOptionString,
-				Required:                 true,
-				Autocomplete:             true,
-			},
+			messageOption(),
 		},
 	}
 }

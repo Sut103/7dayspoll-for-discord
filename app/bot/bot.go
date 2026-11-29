@@ -30,10 +30,16 @@ const (
 	commandKindDeletePollMessage = "delete-poll-message"
 	commandKindDeletePollSlash   = "delete-poll-slash"
 
+	commandKindEditEventMessage = "edit-event-message"
+	commandKindEditEventSlash   = "edit-event-slash"
+
 	autocompleteKindEnd    = "end"
 	autocompleteKindDelete = "delete"
+	autocompleteKindEdit   = "edit"
 
 	componentKindDeletePoll = "delete-poll"
+
+	modalKindEditEvent = "edit-event"
 )
 
 // resolveCommandKind is pure: no discordgo dependency.
@@ -49,6 +55,10 @@ func resolveCommandKind(name string) (kind string, ok bool) {
 		return commandKindDeletePollMessage, true
 	case "poll-delete":
 		return commandKindDeletePollSlash, true
+	case "Edit Event":
+		return commandKindEditEventMessage, true
+	case "poll-edit":
+		return commandKindEditEventSlash, true
 	default:
 		return "", false
 	}
@@ -60,6 +70,8 @@ func resolveAutocompleteKind(name string) (kind string, ok bool) {
 		return autocompleteKindEnd, true
 	case "poll-delete":
 		return autocompleteKindDelete, true
+	case "poll-edit":
+		return autocompleteKindEdit, true
 	default:
 		return "", false
 	}
@@ -68,6 +80,13 @@ func resolveAutocompleteKind(name string) (kind string, ok bool) {
 func resolveComponentKind(customID string) (kind string, ok bool) {
 	if poll.IsDeleteButton(customID) {
 		return componentKindDeletePoll, true
+	}
+	return "", false
+}
+
+func resolveModalKind(customID string) (kind string, ok bool) {
+	if poll.IsEditModal(customID) {
+		return modalKindEditEvent, true
 	}
 	return "", false
 }
@@ -82,6 +101,8 @@ func handleAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) er
 		return poll.Autocomplete(s, i.Interaction, s.State.User.ID)
 	case autocompleteKindDelete:
 		return poll.DeleteAutocomplete(s, i.Interaction, s.State.User.ID)
+	case autocompleteKindEdit:
+		return poll.EditAutocomplete(s, i.Interaction, s.State.User.ID)
 	}
 	return nil
 }
@@ -98,6 +119,18 @@ func handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) error
 	return nil
 }
 
+func handleModal(s *discordgo.Session, i *discordgo.InteractionCreate) error {
+	kind, ok := resolveModalKind(i.ModalSubmitData().CustomID)
+	if !ok {
+		return nil
+	}
+	switch kind {
+	case modalKindEditEvent:
+		return poll.HandleEditModal(s, i.Interaction, s.State.User.ID)
+	}
+	return nil
+}
+
 func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
 		if err := handleAutocomplete(s, i); err != nil {
@@ -107,6 +140,12 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	if i.Type == discordgo.InteractionMessageComponent {
 		if err := handleComponent(s, i); err != nil {
+			log.Println(err)
+		}
+		return
+	}
+	if i.Type == discordgo.InteractionModalSubmit {
+		if err := handleModal(s, i); err != nil {
 			log.Println(err)
 		}
 		return
@@ -130,6 +169,10 @@ func botHandler(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		err = poll.DeleteFromMessage(s, i.Interaction, s.State.User.ID)
 	case commandKindDeletePollSlash:
 		err = poll.DeleteFromSlash(s, i.Interaction, s.State.User.ID)
+	case commandKindEditEventMessage:
+		err = poll.EditFromMessage(s, i.Interaction, s.State.User.ID)
+	case commandKindEditEventSlash:
+		err = poll.EditFromSlash(s, i.Interaction, s.State.User.ID)
 	}
 	if err != nil {
 		log.Println(err)

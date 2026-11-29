@@ -107,6 +107,37 @@ func TestResolveCommandKind_PollDelete(t *testing.T) {
 	}
 }
 
+func TestResolveCommandKind_PollEdit(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		wantKind string
+	}{
+		{
+			name:     "the message command maps to the message edit-event kind",
+			input:    "Edit Event",
+			wantKind: commandKindEditEventMessage,
+		},
+		{
+			name:     "poll-edit maps to the slash edit-event kind",
+			input:    "poll-edit",
+			wantKind: commandKindEditEventSlash,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotKind, gotOk := resolveCommandKind(tt.input)
+			if !gotOk {
+				t.Fatalf("resolveCommandKind(%q) ok = false, want true", tt.input)
+			}
+			if gotKind != tt.wantKind {
+				t.Fatalf("resolveCommandKind(%q) kind = %q, want %q", tt.input, gotKind, tt.wantKind)
+			}
+		})
+	}
+}
+
 func TestResolveAutocompleteKind(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -116,6 +147,7 @@ func TestResolveAutocompleteKind(t *testing.T) {
 	}{
 		{name: "poll-end has end autocomplete", input: "poll-end", wantKind: autocompleteKindEnd, wantOk: true},
 		{name: "poll-delete has delete autocomplete", input: "poll-delete", wantKind: autocompleteKindDelete, wantOk: true},
+		{name: "poll-edit has edit autocomplete", input: "poll-edit", wantKind: autocompleteKindEdit, wantOk: true},
 		{name: "poll has no autocomplete", input: "poll", wantOk: false},
 		{name: "unknown command has no autocomplete", input: "unknown-command", wantOk: false},
 		{name: "empty string has no autocomplete", input: "", wantOk: false},
@@ -155,6 +187,31 @@ func TestResolveComponentKind(t *testing.T) {
 			}
 			if tt.wantOk && gotKind != tt.wantKind {
 				t.Fatalf("resolveComponentKind(%q) kind = %q, want %q", tt.customID, gotKind, tt.wantKind)
+			}
+		})
+	}
+}
+
+func TestResolveModalKind(t *testing.T) {
+	tests := []struct {
+		name     string
+		customID string
+		wantKind string
+		wantOk   bool
+	}{
+		{name: "edit event modal", customID: "poll-edit:222222222222222222", wantKind: modalKindEditEvent, wantOk: true},
+		{name: "unrelated modal is not ok", customID: "other:modal:1", wantOk: false},
+		{name: "empty custom ID is not ok", customID: "", wantOk: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotKind, gotOk := resolveModalKind(tt.customID)
+			if gotOk != tt.wantOk {
+				t.Fatalf("resolveModalKind(%q) ok = %v, want %v", tt.customID, gotOk, tt.wantOk)
+			}
+			if tt.wantOk && gotKind != tt.wantKind {
+				t.Fatalf("resolveModalKind(%q) kind = %q, want %q", tt.customID, gotKind, tt.wantKind)
 			}
 		})
 	}

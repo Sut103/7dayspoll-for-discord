@@ -47,6 +47,12 @@ type fakePollSession struct {
 	guildScheduledEventDeleteErrs map[string]error
 	guildScheduledEventDeleted    []string
 
+	guildScheduledEventEditResult  *discordgo.GuildScheduledEvent
+	guildScheduledEventEditErr     error
+	guildScheduledEventEditGuildID string
+	guildScheduledEventEditEventID string
+	guildScheduledEventEditParams  *discordgo.GuildScheduledEventParams
+
 	pollExpireResult    *discordgo.Message
 	pollExpireErr       error
 	pollExpireChannelID string
@@ -153,6 +159,17 @@ func (f *fakePollSession) GuildScheduledEventDelete(guildID, eventID string, opt
 	}
 	f.guildScheduledEventDeleted = append(f.guildScheduledEventDeleted, guildID+"/"+eventID)
 	return nil
+}
+
+func (f *fakePollSession) GuildScheduledEventEdit(guildID, eventID string, event *discordgo.GuildScheduledEventParams, options ...discordgo.RequestOption) (*discordgo.GuildScheduledEvent, error) {
+	f.calls = append(f.calls, "GuildScheduledEventEdit")
+	f.guildScheduledEventEditGuildID = guildID
+	f.guildScheduledEventEditEventID = eventID
+	f.guildScheduledEventEditParams = event
+	if f.guildScheduledEventEditErr != nil {
+		return nil, f.guildScheduledEventEditErr
+	}
+	return f.guildScheduledEventEditResult, nil
 }
 
 // compile-time check: fakePollSession must satisfy pollSession.
