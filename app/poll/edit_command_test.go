@@ -186,14 +186,15 @@ func TestEditSlashCommand(t *testing.T) {
 		t.Errorf("Name = %q, want %q", command.Name, "poll-edit")
 	}
 	wantOptions := []struct {
-		name      string
-		required  bool
-		maxLength int
+		name         string
+		required     bool
+		autocomplete bool
+		maxLength    int
 	}{
-		{"message", true, 0},
-		{"date", false, 5},
-		{"start-time", false, 5},
-		{"end-time", false, 5},
+		{"message", true, true, 0},
+		{"date", false, false, 5},
+		{"start-time", false, false, 5},
+		{"end-time", false, false, 5},
 	}
 	if len(command.Options) != len(wantOptions) {
 		t.Fatalf("len(Options) = %d, want %d", len(command.Options), len(wantOptions))
@@ -209,8 +210,8 @@ func TestEditSlashCommand(t *testing.T) {
 		if option.Required != want.required {
 			t.Errorf("option %q Required = %v, want %v", option.Name, option.Required, want.required)
 		}
-		if option.Autocomplete {
-			t.Errorf("option %q Autocomplete = true, want false", option.Name)
+		if option.Autocomplete != want.autocomplete {
+			t.Errorf("option %q Autocomplete = %v, want %v", option.Name, option.Autocomplete, want.autocomplete)
 		}
 		if option.MaxLength != want.maxLength {
 			t.Errorf("option %q MaxLength = %d, want %d", option.Name, option.MaxLength, want.maxLength)

@@ -23,6 +23,7 @@ type candidate struct {
 	messageID string
 	title     string
 	creatorID string
+	finalized bool
 }
 
 type cacheEntry struct {
@@ -169,4 +170,12 @@ func respondAutocomplete(session pollSession, interaction *discordgo.Interaction
 		Type: discordgo.InteractionApplicationCommandAutocompleteResult,
 		Data: &discordgo.InteractionResponseData{Choices: choices},
 	})
+}
+
+func EditAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	return cache.editAutocomplete(session, interaction, botUserID)
+}
+
+func (c *candidateCache) editAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	return nil
 }

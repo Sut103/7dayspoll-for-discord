@@ -147,7 +147,7 @@ func TestResolveAutocompleteKind(t *testing.T) {
 	}{
 		{name: "poll-end has end autocomplete", input: "poll-end", wantKind: autocompleteKindEnd, wantOk: true},
 		{name: "poll-delete has delete autocomplete", input: "poll-delete", wantKind: autocompleteKindDelete, wantOk: true},
-		{name: "poll-edit has no autocomplete", input: "poll-edit", wantOk: false},
+		{name: "poll-edit has edit autocomplete", input: "poll-edit", wantKind: autocompleteKindEdit, wantOk: true},
 		{name: "poll has no autocomplete", input: "poll", wantOk: false},
 		{name: "unknown command has no autocomplete", input: "unknown-command", wantOk: false},
 		{name: "empty string has no autocomplete", input: "", wantOk: false},

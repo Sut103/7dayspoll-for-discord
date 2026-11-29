@@ -35,6 +35,7 @@ const (
 
 	autocompleteKindEnd    = "end"
 	autocompleteKindDelete = "delete"
+	autocompleteKindEdit   = "edit"
 
 	componentKindDeletePoll = "delete-poll"
 
