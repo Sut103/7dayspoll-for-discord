@@ -78,13 +78,13 @@ func endOfDay(day time.Time) time.Time {
 
 func resolveCorrectedEventTimes(confirmedDay, currentStart time.Time, currentEnd *time.Time, now time.Time) (time.Time, time.Time) {
 	location := confirmedDay.Location()
-	start, _ := atClock(confirmedDay, "", currentStart.In(location))
+	start := onDayAt(confirmedDay, currentStart.In(location))
 	if start.Before(now) {
 		start = now.Add(1 * time.Minute)
 	}
 	end := endOfDay(confirmedDay)
 	if currentEnd != nil {
-		end, _ = atClock(confirmedDay, "", currentEnd.In(location))
+		end = onDayAt(confirmedDay, currentEnd.In(location))
 	}
 	return start, end
 }

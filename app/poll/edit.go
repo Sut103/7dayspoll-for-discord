@@ -91,13 +91,17 @@ func parseEventDate(value string, now time.Time) (time.Time, error) {
 
 func atClock(day time.Time, value string, current time.Time) (time.Time, error) {
 	if value == "" {
-		return time.Date(day.Year(), day.Month(), day.Day(), current.Hour(), current.Minute(), current.Second(), 0, day.Location()), nil
+		return onDayAt(day, current), nil
 	}
 	clock, err := time.Parse("15:04", value)
 	if err != nil {
 		return time.Time{}, errInvalidScheduleFormat
 	}
 	return time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), 0, 0, day.Location()), nil
+}
+
+func onDayAt(day, clock time.Time) time.Time {
+	return time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), clock.Second(), 0, day.Location())
 }
 
 func scheduleRejection(err error, i18n I18n) string {

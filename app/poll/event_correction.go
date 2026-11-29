@@ -109,7 +109,7 @@ func correctEvent(session pollSession, guildID string, event *discordgo.GuildSch
 		return nil
 	}
 	start, end := resolveCorrectedEventTimes(confirmedDay, event.ScheduledStartTime, event.ScheduledEndTime, now)
-	// The bumped start can pass the end, which Discord rejects.
+	// Discord rejects an event whose start is not before its end.
 	if !start.Before(end) {
 		return nil
 	}
