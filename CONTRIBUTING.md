@@ -4,7 +4,16 @@
 
 ## 言語
 
-Issue・PR・レビューコメントは日本語で記述する。
+- 日本語: Issue・PR本文・レビューコメント
+- 英語: コミットメッセージ・PRタイトル
+
+## README
+
+英語版 `README.md` を正本とし、日本語版 `README.ja.md` を併置する。
+
+- 一方を変更するPRでは、同一PRで他方を同期し、両版の内容を一致させる
+- 両版の見出し構成・節の順序を1対1で対応させる
+- CI（`.github/workflows/readme-sync.yml`）が片側のみの変更、見出し構成・URLの不一致を警告する。警告はマージを阻害しない
 
 ## 変更の流れ
 
@@ -19,7 +28,7 @@ Issue・PR・レビューコメントは日本語で記述する。
 
 ## コミットとPRタイトル
 
-[Conventional Commits 1.0.0](https://www.conventionalcommits.org/ja/v1.0.0/) に従う。PRタイトルも同様で、CI（`.github/workflows/pr-title.yml`）が検証する。
+[Conventional Commits 1.0.0](https://www.conventionalcommits.org/ja/v1.0.0/) に従う。PRタイトルも同様で、CI（`.github/workflows/pr-title.yml`）が検証する。コミットメッセージ（1行目・本文）とPRタイトルは英語で記述する。CIはPRタイトルの非ASCII文字を拒否する。
 
 ```
 <type>(<scope>)!: <summary>

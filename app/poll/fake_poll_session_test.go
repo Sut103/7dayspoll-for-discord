@@ -59,8 +59,13 @@ type fakePollSession struct {
 	guildScheduledEventDeleteErrs map[string]error
 	guildScheduledEventDeleted    []string
 
-	guildScheduledEventEditErrs map[string]error
-	guildScheduledEventEdits    []scheduledEventEdit
+	guildScheduledEventEditErrs    map[string]error
+	guildScheduledEventEdits       []scheduledEventEdit
+	guildScheduledEventEditResult  *discordgo.GuildScheduledEvent
+	guildScheduledEventEditErr     error
+	guildScheduledEventEditGuildID string
+	guildScheduledEventEditEventID string
+	guildScheduledEventEditParams  *discordgo.GuildScheduledEventParams
 
 	pollExpireResult    *discordgo.Message
 	pollExpireErr       error
@@ -186,10 +191,19 @@ func (f *fakePollSession) GuildScheduledEventDelete(guildID, eventID string, opt
 
 func (f *fakePollSession) GuildScheduledEventEdit(guildID, eventID string, event *discordgo.GuildScheduledEventParams, options ...discordgo.RequestOption) (*discordgo.GuildScheduledEvent, error) {
 	f.calls = append(f.calls, "GuildScheduledEventEdit")
+	f.guildScheduledEventEditGuildID = guildID
+	f.guildScheduledEventEditEventID = eventID
+	f.guildScheduledEventEditParams = event
+	if f.guildScheduledEventEditErr != nil {
+		return nil, f.guildScheduledEventEditErr
+	}
 	if err := f.guildScheduledEventEditErrs[eventID]; err != nil {
 		return nil, err
 	}
 	f.guildScheduledEventEdits = append(f.guildScheduledEventEdits, scheduledEventEdit{guildID: guildID, eventID: eventID, params: event})
+	if f.guildScheduledEventEditResult != nil {
+		return f.guildScheduledEventEditResult, nil
+	}
 	return &discordgo.GuildScheduledEvent{ID: eventID, GuildID: guildID, Name: event.Name}, nil
 }
 

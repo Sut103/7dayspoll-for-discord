@@ -23,6 +23,7 @@ type candidate struct {
 	messageID string
 	title     string
 	creatorID string
+	finalized bool
 }
 
 type cacheEntry struct {
@@ -79,14 +80,16 @@ func (c *candidateCache) candidates(session pollSession, channelID, botUserID st
 
 	var candidates []candidate
 	for _, message := range messages {
-		// Another application's poll can be neither ended nor deleted by this bot, so it is never a candidate.
+		// Another application's poll can be neither ended, deleted nor edited by this bot, so it is never a candidate.
 		if message == nil || message.Poll == nil || message.Author == nil || message.Author.ID != botUserID {
 			continue
 		}
-		if isFinalized(message.Poll) {
-			continue
-		}
-		candidates = append(candidates, candidate{messageID: message.ID, title: message.Poll.Question.Text, creatorID: pollCreatorID(message)})
+		candidates = append(candidates, candidate{
+			messageID: message.ID,
+			title:     message.Poll.Question.Text,
+			creatorID: pollCreatorID(message),
+			finalized: isFinalized(message.Poll),
+		})
 	}
 
 	c.store(channelID, candidates)
@@ -121,23 +124,40 @@ func DeleteAutocomplete(session pollSession, interaction *discordgo.Interaction,
 	return cache.deleteAutocomplete(session, interaction, botUserID)
 }
 
-func (c *candidateCache) autocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
-	return c.respondWithChoices(session, interaction, botUserID, func(candidate) bool { return true })
+func EditAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	return cache.editAutocomplete(session, interaction, botUserID)
 }
 
-func (c *candidateCache) deleteAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
-	executorID := userID(interaction)
+func (c *candidateCache) autocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
 	return c.respondWithChoices(session, interaction, botUserID, func(candidate candidate) bool {
-		return executorID != "" && candidate.creatorID == executorID
+		return !candidate.finalized
 	})
 }
 
+func (c *candidateCache) deleteAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	createdByExecutor := createdBy(userID(interaction))
+	return c.respondWithChoices(session, interaction, botUserID, func(candidate candidate) bool {
+		return !candidate.finalized && createdByExecutor(candidate)
+	})
+}
+
+// Ended polls stay candidates because their event date is typically fixed after voting closes.
+func (c *candidateCache) editAutocomplete(session pollSession, interaction *discordgo.Interaction, botUserID string) error {
+	return c.respondWithChoices(session, interaction, botUserID, createdBy(userID(interaction)))
+}
+
+func createdBy(executorID string) func(candidate) bool {
+	return func(candidate candidate) bool {
+		return executorID != "" && candidate.creatorID == executorID
+	}
+}
+
 func (c *candidateCache) respondWithChoices(session pollSession, interaction *discordgo.Interaction, botUserID string, keep func(candidate) bool) error {
-	options := interaction.ApplicationCommandData().Options
-	if len(options) == 0 {
+	option := slashOption(interaction, messageOptionName)
+	if option == nil {
 		return respondAutocomplete(session, interaction, nil)
 	}
-	query := strings.ToLower(strings.TrimSpace(options[0].StringValue()))
+	query := strings.ToLower(strings.TrimSpace(option.StringValue()))
 
 	candidates, err := c.candidates(session, interaction.ChannelID, botUserID)
 	if err != nil {

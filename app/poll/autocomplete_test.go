@@ -3,7 +3,9 @@ package poll
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -81,11 +83,14 @@ func TestCandidates_Filters(t *testing.T) {
 	if err != nil {
 		t.Fatalf("candidates returned unexpected error: %v", err)
 	}
-	if len(got) != 1 {
-		t.Fatalf("candidates = %+v, want only this bot's unfinished poll", got)
+	if len(got) != 2 {
+		t.Fatalf("candidates = %+v, want this bot's two polls", got)
 	}
-	if got[0].messageID != testPollMessageID || got[0].title != "予定調整" {
-		t.Errorf("candidate = %+v, want message %q titled %q", got[0], testPollMessageID, "予定調整")
+	if got[0].messageID != "300000000000000003" || !got[0].finalized {
+		t.Errorf("candidate = %+v, want the ended poll kept and flagged as finalized", got[0])
+	}
+	if got[1].messageID != testPollMessageID || got[1].title != "予定調整" || got[1].finalized {
+		t.Errorf("candidate = %+v, want unfinished message %q titled %q", got[1], testPollMessageID, "予定調整")
 	}
 	if fake.channelMessagesLimit != scanLimit {
 		t.Errorf("limit = %d, want %d", fake.channelMessagesLimit, scanLimit)
@@ -438,5 +443,199 @@ func TestAutocomplete_PollEndOffersPollsOfAnyCreator(t *testing.T) {
 
 	if got := autocompleteChoices(t, fake); len(got) != 2 {
 		t.Errorf("choices = %v, want both polls", choiceNames(got))
+	}
+}
+
+func TestAutocomplete_PollEndExcludesEndedPolls(t *testing.T) {
+	ended := botPollMessage("300000000000000001", "終了済み")
+	ended.Poll.Results = &discordgo.PollResults{Finalized: true}
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{ended, botPollMessage(testPollMessageID, "予定調整")}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.autocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("autocomplete returned unexpected error: %v", err)
+	}
+
+	choices := autocompleteChoices(t, fake)
+	if len(choices) != 1 || choices[0].Value != testPollMessageID {
+		t.Errorf("choices = %v, want only the unfinished poll", choiceNames(choices))
+	}
+}
+
+func newEditAutocompleteInteraction(options ...*discordgo.ApplicationCommandInteractionDataOption) *discordgo.Interaction {
+	interaction := newAutocompleteInteraction("")
+	interaction.Data = discordgo.ApplicationCommandInteractionData{
+		Name:        "poll-edit",
+		CommandType: discordgo.ChatApplicationCommand,
+		Options:     options,
+	}
+	return interaction
+}
+
+func focusedOption(name, value string) *discordgo.ApplicationCommandInteractionDataOption {
+	option := stringOption(name, value)
+	option.Focused = true
+	return option
+}
+
+func TestEditAutocomplete_ExecutorsPollsIncludingEnded(t *testing.T) {
+	own := creatorPollMessage("300000000000000001", "自分の投票", testCreatorID)
+
+	ownEnded := creatorPollMessage("300000000000000002", "自分の終了済み投票", testCreatorID)
+	ownEnded.Poll.Results = &discordgo.PollResults{Finalized: true}
+
+	othersEnded := creatorPollMessage("300000000000000003", "他人の終了済み投票", "someone-else")
+	othersEnded.Poll.Results = &discordgo.PollResults{Finalized: true}
+
+	otherApp := creatorPollMessage("300000000000000004", "他アプリの投票", testCreatorID)
+	otherApp.Author = &discordgo.User{ID: "other-app"}
+
+	unknownCreator := botPollMessage("300000000000000005", "作成者不明")
+
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{own, ownEnded, othersEnded, otherApp, unknownCreator}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.editAutocomplete(fake, newEditAutocompleteInteraction(focusedOption("message", "")), testBotUserID); err != nil {
+		t.Fatalf("editAutocomplete returned unexpected error: %v", err)
+	}
+
+	choices := autocompleteChoices(t, fake)
+	want := []string{"自分の投票", "自分の終了済み投票"}
+	if got := choiceNames(choices); !reflect.DeepEqual(got, want) {
+		t.Errorf("choices = %v, want %v", got, want)
+	}
+}
+
+func TestEditAutocomplete_ReadsTheMessageOptionAmongOthers(t *testing.T) {
+	messages := []*discordgo.Message{
+		creatorPollMessage("300000000000000001", "Sprint Planning", testCreatorID),
+		creatorPollMessage("300000000000000002", "忘年会の日程", testCreatorID),
+	}
+
+	tests := []struct {
+		name    string
+		options []*discordgo.ApplicationCommandInteractionDataOption
+	}{
+		{"focused message after another option", []*discordgo.ApplicationCommandInteractionDataOption{
+			stringOption("date", "忘年会"), focusedOption("message", "sprint"), stringOption("start-time", "19:00"),
+		}},
+		{"message last without the focused flag", []*discordgo.ApplicationCommandInteractionDataOption{
+			stringOption("end-time", "忘年会"), stringOption("message", "sprint"),
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &fakePollSession{channelMessagesResult: messages}
+			cache := newCandidateCache(time.Minute)
+
+			if err := cache.editAutocomplete(fake, newEditAutocompleteInteraction(tt.options...), testBotUserID); err != nil {
+				t.Fatalf("editAutocomplete returned unexpected error: %v", err)
+			}
+
+			choices := autocompleteChoices(t, fake)
+			if got, want := choiceNames(choices), []string{"Sprint Planning"}; !reflect.DeepEqual(got, want) {
+				t.Errorf("choices = %v, want %v (the query must come from the message option)", got, want)
+			}
+		})
+	}
+}
+
+func TestEditAutocomplete_WithoutMessageOption(t *testing.T) {
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		creatorPollMessage(testPollMessageID, "予定調整", testCreatorID),
+	}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.editAutocomplete(fake, newEditAutocompleteInteraction(stringOption("date", "")), testBotUserID); err != nil {
+		t.Fatalf("editAutocomplete returned unexpected error: %v", err)
+	}
+
+	if got := autocompleteChoices(t, fake); len(got) != 0 {
+		t.Errorf("choices = %v, want none", choiceNames(got))
+	}
+}
+
+func TestEditAutocomplete_SharesCacheWithPollEndAndDelete(t *testing.T) {
+	ended := creatorPollMessage("300000000000000001", "終了済み", testCreatorID)
+	ended.Poll.Results = &discordgo.PollResults{Finalized: true}
+	fake := &fakePollSession{channelMessagesResult: []*discordgo.Message{
+		ended, creatorPollMessage(testPollMessageID, "予定調整", testCreatorID),
+	}}
+	cache := newCandidateCache(time.Minute)
+
+	if err := cache.autocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("autocomplete returned unexpected error: %v", err)
+	}
+	if got := len(autocompleteChoices(t, fake)); got != 1 {
+		t.Errorf("poll-end choices = %d, want 1 unfinished poll", got)
+	}
+	if err := cache.deleteAutocomplete(fake, newAutocompleteInteraction(""), testBotUserID); err != nil {
+		t.Fatalf("deleteAutocomplete returned unexpected error: %v", err)
+	}
+	if got := len(autocompleteChoices(t, fake)); got != 1 {
+		t.Errorf("poll-delete choices = %d, want 1 unfinished poll", got)
+	}
+	if err := cache.editAutocomplete(fake, newEditAutocompleteInteraction(focusedOption("message", "")), testBotUserID); err != nil {
+		t.Fatalf("editAutocomplete returned unexpected error: %v", err)
+	}
+	if got := len(autocompleteChoices(t, fake)); got != 2 {
+		t.Errorf("poll-edit choices = %d, want both polls from the shared cache", got)
+	}
+
+	fetches := 0
+	for _, call := range fake.calls {
+		if call == "ChannelMessages" {
+			fetches++
+		}
+	}
+	if fetches != 1 {
+		t.Errorf("ChannelMessages was called %d times, want 1 shared fetch", fetches)
+	}
+}
+
+func TestCandidates_ConcurrentCommandsShareOneFetch(t *testing.T) {
+	ended := creatorPollMessage("300000000000000001", "終了済み", testCreatorID)
+	ended.Poll.Results = &discordgo.PollResults{Finalized: true}
+	messages := []*discordgo.Message{ended, creatorPollMessage(testPollMessageID, "予定調整", testCreatorID)}
+	cache := newCandidateCache(time.Minute)
+
+	const workers = 12
+	fakes := make([]*fakePollSession, workers)
+	var wg sync.WaitGroup
+	for i := range workers {
+		fakes[i] = &fakePollSession{channelMessagesResult: messages}
+		wg.Add(1)
+		go func(fake *fakePollSession, kind int) {
+			defer wg.Done()
+			switch kind {
+			case 0:
+				_ = cache.autocomplete(fake, newAutocompleteInteraction(""), testBotUserID)
+			case 1:
+				_ = cache.deleteAutocomplete(fake, newAutocompleteInteraction(""), testBotUserID)
+			default:
+				_ = cache.editAutocomplete(fake, newEditAutocompleteInteraction(focusedOption("message", "")), testBotUserID)
+			}
+		}(fakes[i], i%3)
+	}
+	wg.Wait()
+
+	fetches := 0
+	for i, fake := range fakes {
+		for _, call := range fake.calls {
+			if call == "ChannelMessages" {
+				fetches++
+			}
+		}
+		want := 1
+		if i%3 == 2 {
+			want = 2
+		}
+		if got := len(autocompleteChoices(t, fake)); got != want {
+			t.Errorf("worker %d got %d choices, want %d", i, got, want)
+		}
+	}
+	if fetches != 1 {
+		t.Errorf("ChannelMessages was called %d times in total, want 1", fetches)
 	}
 }
