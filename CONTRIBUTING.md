@@ -7,6 +7,13 @@
 - 日本語: Issue・PR本文・レビューコメント
 - 英語: コミットメッセージ・PRタイトル
 
+## README
+
+英語版 `README.md` を正本とし、日本語版 `README.ja.md` を併置する。
+
+- `README.md` を変更するPRでは、同一PRで `README.ja.md` を同期する
+- 両版の見出し構成・節の順序を1対1で対応させる
+
 ## 変更の流れ
 
 1. Issueを起票する（[テンプレート](.github/ISSUE_TEMPLATE/task.yml)）
