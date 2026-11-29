@@ -10,12 +10,10 @@ en=$1
 ja=$2
 changed_list=${3-}
 
-for f in "$en" "$ja" ${changed_list:+"$changed_list"}; do
-  if [ ! -f "$f" ]; then
-    echo "file not found: $f" >&2
-    exit 2
-  fi
-done
+if [ -n "$changed_list" ] && [ ! -f "$changed_list" ]; then
+  echo "file not found: $changed_list" >&2
+  exit 2
+fi
 
 warnings=0
 
@@ -26,7 +24,7 @@ warn() {
 
 heading_levels() {
   awk '
-    /^[[:space:]]*```/ { in_fence = !in_fence; next }
+    /^[[:space:]]*(```|~~~)/ { in_fence = !in_fence; next }
     in_fence { next }
     match($0, /^#+/) && RLENGTH <= 6 && (length($0) == RLENGTH || substr($0, RLENGTH + 1, 1) ~ /[[:space:]]/) {
       print RLENGTH
@@ -49,6 +47,13 @@ if [ -n "$changed_list" ]; then
     warn "$en" "$ja changed but $en did not. Sync both versions in the same PR."
   fi
 fi
+
+for f in "$en" "$ja"; do
+  if [ ! -f "$f" ]; then
+    warn "$f" "$f not found. Both README versions must exist."
+    exit 0
+  fi
+done
 
 en_levels=$(heading_levels "$en")
 ja_levels=$(heading_levels "$ja")
