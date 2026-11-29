@@ -70,6 +70,8 @@ func resolveAutocompleteKind(name string) (kind string, ok bool) {
 		return autocompleteKindEnd, true
 	case "poll-delete":
 		return autocompleteKindDelete, true
+	case "poll-edit":
+		return autocompleteKindEdit, true
 	default:
 		return "", false
 	}
@@ -99,6 +101,8 @@ func handleAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) er
 		return poll.Autocomplete(s, i.Interaction, s.State.User.ID)
 	case autocompleteKindDelete:
 		return poll.DeleteAutocomplete(s, i.Interaction, s.State.User.ID)
+	case autocompleteKindEdit:
+		return poll.EditAutocomplete(s, i.Interaction, s.State.User.ID)
 	}
 	return nil
 }

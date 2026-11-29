@@ -40,6 +40,7 @@ func EditSlashCommand() *discordgo.ApplicationCommand {
 				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: https://discord.com/channels/... または 123456789012345678 — 投票メッセージのリンクまたはID"},
 				Type:                     discordgo.ApplicationCommandOptionString,
 				Required:                 true,
+				Autocomplete:             true,
 			},
 			{
 				Name:                     editDateField,
