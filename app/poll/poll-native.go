@@ -57,15 +57,41 @@ func GetNativePollCommand() *discordgo.ApplicationCommand {
 				MinValue:                 FloatPtr(float64(minDurationDays)),
 				MaxValue:                 float64(maxDurationDays),
 			},
+			{
+				Name:                     "start-time",
+				Description:              "e.g. 19:00 — Event start time (default 00:00)",
+				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: 19:00 — イベントの開始時刻（省略時は 00:00）"},
+				Type:                     discordgo.ApplicationCommandOptionString,
+				MaxLength:                editFieldMaxLength,
+			},
+			{
+				Name:                     "end-time",
+				Description:              "e.g. 21:00 — Event end time (default 23:59)",
+				DescriptionLocalizations: map[discordgo.Locale]string{discordgo.Japanese: "例: 21:00 — イベントの終了時刻（省略時は 23:59）"},
+				Type:                     discordgo.ApplicationCommandOptionString,
+				MaxLength:                editFieldMaxLength,
+			},
 		},
 	}
 }
 
 func NativePoll(session pollSession, interaction *discordgo.Interaction) error {
+	return nativePoll(session, interaction, time.Now())
+}
+
+func nativePoll(session pollSession, interaction *discordgo.Interaction, now time.Time) error {
 	i18n := GetI18n(interaction.Locale)
-	opts, err := parsePollOptions(interaction, i18n, time.Now())
+	opts, err := parsePollOptions(interaction, i18n, now)
 	if err != nil {
 		return err
+	}
+	inGuild := interaction.GuildID != ""
+	var scheduledStart, eventEnd time.Time
+	if inGuild {
+		scheduledStart, eventEnd, err = resolvePollEventSchedule(opts)
+		if err != nil {
+			return respondEphemeral(session, interaction, pollEventTimeRejection(err, i18n))
+		}
 	}
 	durationDays := defaultDurationDays
 	if d, ok := opts.OptMap["duration"]; ok {
@@ -92,10 +118,9 @@ func NativePoll(session pollSession, interaction *discordgo.Interaction) error {
 	// when an event will actually be created, i.e. not in a DM). eventStart is
 	// reused below when actually creating the event, so the two can never
 	// disagree on when the event starts.
-	now := time.Now()
 	var eventStart time.Time
-	if interaction.GuildID != "" {
-		eventStart = resolveEventStartTime(opts.Start, opts.NumDays, now)
+	if inGuild {
+		eventStart = resolveEventStartTime(scheduledStart, now)
 		durationHours = clampPollDurationToEvent(durationHours, eventStart, now)
 	}
 	body := discordgo.InteractionResponse{
@@ -116,7 +141,7 @@ func NativePoll(session pollSession, interaction *discordgo.Interaction) error {
 	}
 
 	// Guild scheduled events cannot be created from DMs; GuildID is empty in that case.
-	if interaction.GuildID == "" {
+	if !inGuild {
 		return nil
 	}
 
@@ -126,7 +151,7 @@ func NativePoll(session pollSession, interaction *discordgo.Interaction) error {
 	}
 	messageURL := buildMessageURL(interaction.GuildID, interaction.ChannelID, message.ID)
 
-	event, err := createScheduledEvent(session, interaction.GuildID, i18n, opts.Start, opts.NumDays, opts.Title, messageURL, eventStart)
+	event, err := createScheduledEvent(session, interaction.GuildID, i18n, opts.Title, messageURL, eventStart, eventEnd)
 	if err != nil {
 		log.Println("Failed to create guild scheduled event:", err)
 		return nil

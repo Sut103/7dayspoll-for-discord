@@ -1,9 +1,11 @@
 package poll
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
@@ -122,26 +124,59 @@ func buildEventURL(guildID, eventID string) string {
 
 const discordEventNameMaxLength = 100
 
-// eventStartTime returns the local midnight of the final candidate day. This
-// is used as the guild scheduled event's start time, since once the
-// scheduled start time passes the event begins automatically and its start
-// time can no longer be updated after the date is decided.
+// eventStartTime returns the local midnight of the final candidate day. It is
+// the day on which the guild scheduled event runs: once the scheduled start
+// time passes the event begins automatically and its start time can no longer
+// be updated after the date is decided, so the event is placed on the final
+// candidate day.
 func eventStartTime(start time.Time, numDays int) time.Time {
 	days := getDays(start, numDays)
 	finalCandidateDay := days[len(days)-1]
 	return time.Date(finalCandidateDay.Year(), finalCandidateDay.Month(), finalCandidateDay.Day(), 0, 0, 0, 0, start.Location())
 }
 
-// resolveEventStartTime returns the guild scheduled event's start time: the
-// local midnight of the final candidate day, bumped to now+1 minute if that
-// midnight has already passed (Discord requires the scheduled start time to
-// be in the future).
-func resolveEventStartTime(start time.Time, numDays int, now time.Time) time.Time {
-	startTime := eventStartTime(start, numDays)
-	if startTime.Before(now) {
-		startTime = now.Add(1 * time.Minute)
+// resolvePollEventSchedule returns the guild scheduled event's start and end
+// on the final candidate day. An omitted start-time means 00:00 and an
+// omitted end-time means 23:59:59. Values are validated the same way as in
+// /poll-edit.
+func resolvePollEventSchedule(opts *pollOptions) (start, end time.Time, err error) {
+	finalDay := eventStartTime(opts.Start, opts.NumDays)
+	endOfDay := time.Date(finalDay.Year(), finalDay.Month(), finalDay.Day(), 23, 59, 59, 0, finalDay.Location())
+	if start, err = atClock(finalDay, pollTimeOption(opts, "start-time"), finalDay); err != nil {
+		return time.Time{}, time.Time{}, err
 	}
-	return startTime
+	if end, err = atClock(finalDay, pollTimeOption(opts, "end-time"), endOfDay); err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	if !start.Before(end) {
+		return time.Time{}, time.Time{}, errScheduleEndsBeforeStart
+	}
+	return start, end, nil
+}
+
+func pollTimeOption(opts *pollOptions, name string) string {
+	option, ok := opts.OptMap[name]
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(option.StringValue())
+}
+
+func pollEventTimeRejection(err error, i18n I18n) string {
+	if errors.Is(err, errScheduleEndsBeforeStart) {
+		return i18n.PollEventTimeInvalidRange
+	}
+	return i18n.PollEventTimeInvalidFormat
+}
+
+// resolveEventStartTime returns the guild scheduled event's start time,
+// bumped to now+1 minute if scheduledStart has already passed (Discord
+// requires the scheduled start time to be in the future).
+func resolveEventStartTime(scheduledStart, now time.Time) time.Time {
+	if scheduledStart.Before(now) {
+		return now.Add(1 * time.Minute)
+	}
+	return scheduledStart
 }
 
 // minPollDurationHours is the lower bound this bot enforces for a poll's
@@ -163,17 +198,14 @@ func clampPollDurationToEvent(durationHours int, eventStart, now time.Time) int 
 	return durationHours
 }
 
-func createScheduledEvent(session pollSession, guildID string, i18n I18n, start time.Time, numDays int, title string, messageURL string, eventStart time.Time) (*discordgo.GuildScheduledEvent, error) {
+func createScheduledEvent(session pollSession, guildID string, i18n I18n, title string, messageURL string, eventStart, eventEnd time.Time) (*discordgo.GuildScheduledEvent, error) {
 	eventTitle := truncateRunes(i18n.VotingPeriod+title, discordEventNameMaxLength)
-
-	finalCandidateDayMidnight := eventStartTime(start, numDays)
-	endTime := time.Date(finalCandidateDayMidnight.Year(), finalCandidateDayMidnight.Month(), finalCandidateDayMidnight.Day(), 23, 59, 59, 0, start.Location())
 
 	eventParams := &discordgo.GuildScheduledEventParams{
 		Name:               eventTitle,
 		Description:        fmt.Sprintf("%s: %s", i18n.PollMessage, messageURL),
 		ScheduledStartTime: &eventStart,
-		ScheduledEndTime:   &endTime,
+		ScheduledEndTime:   &eventEnd,
 		PrivacyLevel:       discordgo.GuildScheduledEventPrivacyLevelGuildOnly,
 		EntityType:         discordgo.GuildScheduledEventEntityTypeExternal,
 		EntityMetadata: &discordgo.GuildScheduledEventEntityMetadata{
