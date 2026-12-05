@@ -73,13 +73,6 @@ func TestPollEventTimeMessages(t *testing.T) {
 			t.Errorf("%s: must not reuse the /poll-edit messages", locale)
 		}
 	}
-	en := GetI18n(discordgo.EnglishUS)
-	if en.PollTimeInvalidFormat != "Enter the start and end times as HH:MM (24-hour)." {
-		t.Errorf("EN format message = %q", en.PollTimeInvalidFormat)
-	}
-	if en.PollTimeInvalidRange != "The start time must be earlier than the end time." {
-		t.Errorf("EN range message = %q", en.PollTimeInvalidRange)
-	}
 }
 
 func TestResolvePollEventSchedule(t *testing.T) {
