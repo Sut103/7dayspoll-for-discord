@@ -164,9 +164,9 @@ func pollTimeOption(opts *pollOptions, name string) string {
 
 func pollEventTimeRejection(err error, i18n I18n) string {
 	if errors.Is(err, errScheduleEndsBeforeStart) {
-		return i18n.PollEventTimeInvalidRange
+		return i18n.PollTimeInvalidRange
 	}
-	return i18n.PollEventTimeInvalidFormat
+	return i18n.PollTimeInvalidFormat
 }
 
 // resolveEventStartTime returns the guild scheduled event's start time,

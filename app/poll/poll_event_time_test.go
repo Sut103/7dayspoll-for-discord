@@ -63,22 +63,22 @@ func TestNativePollCommand_TimeOptions(t *testing.T) {
 func TestPollEventTimeMessages(t *testing.T) {
 	for _, locale := range []discordgo.Locale{discordgo.EnglishUS, discordgo.Japanese} {
 		i18n := GetI18n(locale)
-		if i18n.PollEventTimeInvalidFormat == "" || i18n.PollEventTimeInvalidRange == "" {
+		if i18n.PollTimeInvalidFormat == "" || i18n.PollTimeInvalidRange == "" {
 			t.Errorf("%s: poll event time messages must be set", locale)
 		}
-		if i18n.PollEventTimeInvalidFormat == i18n.PollEventTimeInvalidRange {
+		if i18n.PollTimeInvalidFormat == i18n.PollTimeInvalidRange {
 			t.Errorf("%s: format and range messages must differ", locale)
 		}
-		if i18n.PollEventTimeInvalidFormat == i18n.PollEditInvalidFormat || i18n.PollEventTimeInvalidRange == i18n.PollEditInvalidRange {
+		if i18n.PollTimeInvalidFormat == i18n.PollEditInvalidFormat || i18n.PollTimeInvalidRange == i18n.PollEditInvalidRange {
 			t.Errorf("%s: must not reuse the /poll-edit messages", locale)
 		}
 	}
 	en := GetI18n(discordgo.EnglishUS)
-	if en.PollEventTimeInvalidFormat != "Enter the start and end times as HH:MM (24-hour)." {
-		t.Errorf("EN format message = %q", en.PollEventTimeInvalidFormat)
+	if en.PollTimeInvalidFormat != "Enter the start and end times as HH:MM (24-hour)." {
+		t.Errorf("EN format message = %q", en.PollTimeInvalidFormat)
 	}
-	if en.PollEventTimeInvalidRange != "The start time must be earlier than the end time." {
-		t.Errorf("EN range message = %q", en.PollEventTimeInvalidRange)
+	if en.PollTimeInvalidRange != "The start time must be earlier than the end time." {
+		t.Errorf("EN range message = %q", en.PollTimeInvalidRange)
 	}
 }
 
@@ -269,14 +269,14 @@ func TestNativePoll_RejectsInvalidEventTimes(t *testing.T) {
 		end   string
 		want  func(I18n) string
 	}{
-		{"start 24:00", "24:00", "", func(i I18n) string { return i.PollEventTimeInvalidFormat }},
-		{"end minute 60", "", "21:60", func(i I18n) string { return i.PollEventTimeInvalidFormat }},
-		{"am/pm", "7pm", "", func(i I18n) string { return i.PollEventTimeInvalidFormat }},
-		{"kanji", "", "19時", func(i I18n) string { return i.PollEventTimeInvalidFormat }},
-		{"full-width", "１９：００", "", func(i I18n) string { return i.PollEventTimeInvalidFormat }},
-		{"same time", "19:00", "19:00", func(i I18n) string { return i.PollEventTimeInvalidRange }},
-		{"end 00:00 only", "", "00:00", func(i I18n) string { return i.PollEventTimeInvalidRange }},
-		{"overnight", "22:00", "02:00", func(i I18n) string { return i.PollEventTimeInvalidRange }},
+		{"start 24:00", "24:00", "", func(i I18n) string { return i.PollTimeInvalidFormat }},
+		{"end minute 60", "", "21:60", func(i I18n) string { return i.PollTimeInvalidFormat }},
+		{"am/pm", "7pm", "", func(i I18n) string { return i.PollTimeInvalidFormat }},
+		{"kanji", "", "19時", func(i I18n) string { return i.PollTimeInvalidFormat }},
+		{"full-width", "１９：００", "", func(i I18n) string { return i.PollTimeInvalidFormat }},
+		{"same time", "19:00", "19:00", func(i I18n) string { return i.PollTimeInvalidRange }},
+		{"end 00:00 only", "", "00:00", func(i I18n) string { return i.PollTimeInvalidRange }},
+		{"overnight", "22:00", "02:00", func(i I18n) string { return i.PollTimeInvalidRange }},
 	}
 	for _, locale := range []discordgo.Locale{discordgo.EnglishUS, discordgo.Japanese} {
 		for _, tt := range tests {
