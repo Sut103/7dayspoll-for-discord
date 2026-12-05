@@ -35,6 +35,8 @@ type I18n struct {
 	PollEditInvalidRange      string
 	PollEditStartInPast       string
 	PollEditFailed            string
+	PollTimeInvalidFormat     string
+	PollTimeInvalidRange      string
 	PollEditSuccess           string
 	PollEditModalTitle        string
 	PollEditDateLabel         string
@@ -72,6 +74,8 @@ var i18nByLocale = map[discordgo.Locale]I18n{
 		PollEditInvalidRange:      "The start time must be earlier than the end time on the same day.",
 		PollEditStartInPast:       "The start time must be in the future.",
 		PollEditFailed:            "Failed to update the event. Please try again.",
+		PollTimeInvalidFormat:     "Enter the start and end times as HH:MM (24-hour).",
+		PollTimeInvalidRange:      "The start time must be earlier than the end time.",
 		PollEditSuccess:           "The event has been rescheduled to %s.",
 		PollEditModalTitle:        "Edit Event",
 		PollEditDateLabel:         "Date (MM/DD)",
@@ -107,6 +111,8 @@ var i18nByLocale = map[discordgo.Locale]I18n{
 		PollEditInvalidRange:      "開始時刻は同じ日の終了時刻より前にしてください。",
 		PollEditStartInPast:       "開始日時は現在より後にしてください。",
 		PollEditFailed:            "イベントの更新に失敗しました。もう一度お試しください。",
+		PollTimeInvalidFormat:     "開始時刻・終了時刻はHH:MM（24時間制）の形式で入力してください。",
+		PollTimeInvalidRange:      "開始時刻は終了時刻より前にしてください。",
 		PollEditSuccess:           "イベントの日時を %s に変更しました。",
 		PollEditModalTitle:        "イベントを編集",
 		PollEditDateLabel:         "開催日（MM/DD）",

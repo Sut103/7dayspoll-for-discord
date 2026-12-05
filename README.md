@@ -36,9 +36,13 @@ The bot supports the following slash commands:
 - `/poll start-date:MM/DD` - Creates a poll starting from the specified date
 - `/poll days:[2-7]` - Creates a poll with the specified number of days (between 2 and 7)
 - `/poll duration:[1-32]` - Sets how many days the poll stays open (default is 3)
+- `/poll start-time:HH:MM end-time:HH:MM` - Sets the start and end times of the event created for the poll, on the final candidate day (defaults: start 00:00, end 23:59)
 
 You can combine these parameters as needed:
 - `/poll title:Game Night start-date:05/15 days:5 duration:7` - Creates a poll titled "Game Night" with 5 days starting from May 15th, open for 7 days
+- `/poll days:3 start-time:19:00 end-time:21:00` - Creates a poll with 3 days whose event runs from 19:00 to 21:00 on the final day
+
+`start-time` and `end-time` are interpreted in the time zone matching your Discord language setting (for example, Asia/Tokyo for Japanese). The start must be before the end, and a range that crosses midnight is not accepted. Invalid times are rejected with a message only you can see, and no poll is created. In a DM no event is created, so both options are ignored.
 
 ### Ending a poll early
 A poll normally closes when its duration runs out. To close it sooner, either:

@@ -76,7 +76,7 @@ func TestNativePoll_Guild_HappyPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
 	}
-	wantEventStart := resolveEventStartTime(opts.Start, opts.NumDays, now)
+	wantEventStart := resolveEventStartTime(finalCandidateDay(opts.Start, opts.NumDays), now)
 	wantDuration := clampPollDurationToEvent(defaultDurationDays*24, wantEventStart, now)
 
 	gotDuration := fake.interactionRespondArg.Data.Poll.Duration
@@ -162,13 +162,13 @@ func TestCreateScheduledEvent_Params(t *testing.T) {
 		guildScheduledEventCreateResult: &discordgo.GuildScheduledEvent{ID: "event-1"},
 	}
 	i18n := I18n{VotingPeriod: "(Voting) ", PollMessage: "Poll message"}
-	start := time.Date(2024, time.March, 1, 9, 0, 0, 0, time.UTC)
-	numDays := 3
 	title := strings.Repeat("a", 150) // long enough that Name truncation is exercised
 	messageURL := "https://discord.com/channels/guild-1/chan-1/msg-1"
 	eventStart := time.Date(2024, time.March, 3, 0, 0, 0, 0, time.UTC)
 
-	_, err := createScheduledEvent(fake, "guild-1", i18n, start, numDays, title, messageURL, eventStart)
+	eventEnd := time.Date(2024, time.March, 3, 23, 59, 59, 0, time.UTC)
+
+	_, err := createScheduledEvent(fake, "guild-1", i18n, title, messageURL, eventStart, eventEnd)
 	if err != nil {
 		t.Fatalf("createScheduledEvent returned unexpected error: %v", err)
 	}
@@ -199,9 +199,8 @@ func TestCreateScheduledEvent_Params(t *testing.T) {
 		t.Errorf("ScheduledStartTime = %v, want %v", got.ScheduledStartTime, eventStart)
 	}
 
-	wantEnd := time.Date(2024, time.March, 3, 23, 59, 59, 0, start.Location())
-	if got.ScheduledEndTime == nil || !got.ScheduledEndTime.Equal(wantEnd) {
-		t.Errorf("ScheduledEndTime = %v, want %v", got.ScheduledEndTime, wantEnd)
+	if got.ScheduledEndTime == nil || !got.ScheduledEndTime.Equal(eventEnd) {
+		t.Errorf("ScheduledEndTime = %v, want %v", got.ScheduledEndTime, eventEnd)
 	}
 
 	if got.PrivacyLevel != discordgo.GuildScheduledEventPrivacyLevelGuildOnly {
