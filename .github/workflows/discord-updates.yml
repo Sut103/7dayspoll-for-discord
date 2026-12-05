@@ -70,7 +70,10 @@ jobs:
             exit 0
           fi
 
-          .github/scripts/build-discord-update.sh < "$pr_json" > "$payload"
+          if ! .github/scripts/build-discord-update.sh < "$pr_json" > "$payload"; then
+            echo "::error::Not posted: PR #$PR_NUMBER body is missing required sections (see the log above)."
+            exit 1
+          fi
 
           curl --silent --show-error --fail-with-body --proto '=https' --max-time 30 \
             --request POST \
