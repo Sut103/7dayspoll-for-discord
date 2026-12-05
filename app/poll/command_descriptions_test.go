@@ -73,6 +73,8 @@ func TestSlashCommandDescriptions(t *testing.T) {
 				{"start-date", "e.g. 08/31 — First date option", "例: 08/31 — 候補の初日"},
 				{"days", "e.g. 3 — Number of date options", "例: 3 — 候補の日数"},
 				{"duration", "e.g. 3 — Days the poll stays open", "例: 3 — 投票の受付日数"},
+				{"start-time", "e.g. 19:00 — Event start time (default 00:00)", "例: 19:00 — イベントの開始時刻（省略時は 00:00）"},
+				{"end-time", "e.g. 21:00 — Event end time (default 23:59)", "例: 21:00 — イベントの終了時刻（省略時は 23:59）"},
 			},
 		},
 		{

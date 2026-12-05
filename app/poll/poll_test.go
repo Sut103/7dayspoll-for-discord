@@ -347,7 +347,7 @@ func TestResolveEventStartTime(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := resolveEventStartTime(tt.start, tt.numDays, tt.now)
+			got := resolveEventStartTime(eventStartTime(tt.start, tt.numDays), tt.now)
 			if !got.Equal(tt.want) {
 				t.Errorf("resolveEventStartTime = %v, want %v", got, tt.want)
 			}
