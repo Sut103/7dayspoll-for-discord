@@ -76,7 +76,7 @@ func TestNativePoll_Guild_HappyPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsePollOptions returned unexpected error: %v", err)
 	}
-	wantEventStart := resolveEventStartTime(eventStartTime(opts.Start, opts.NumDays), now)
+	wantEventStart := resolveEventStartTime(finalCandidateDay(opts.Start, opts.NumDays), now)
 	wantDuration := clampPollDurationToEvent(defaultDurationDays*24, wantEventStart, now)
 
 	gotDuration := fake.interactionRespondArg.Data.Poll.Duration

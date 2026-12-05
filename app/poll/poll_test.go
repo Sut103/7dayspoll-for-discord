@@ -274,7 +274,7 @@ func TestBuildEventURL(t *testing.T) {
 	}
 }
 
-func TestEventStartTime(t *testing.T) {
+func TestFinalCandidateDay(t *testing.T) {
 	tests := []struct {
 		name    string
 		start   time.Time
@@ -303,12 +303,12 @@ func TestEventStartTime(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := eventStartTime(tt.start, tt.numDays)
+			got := finalCandidateDay(tt.start, tt.numDays)
 			if !got.Equal(tt.want) {
-				t.Errorf("eventStartTime = %v, want %v", got, tt.want)
+				t.Errorf("finalCandidateDay = %v, want %v", got, tt.want)
 			}
 			if got.Location().String() != tt.start.Location().String() {
-				t.Errorf("eventStartTime location = %v, want %v", got.Location(), tt.start.Location())
+				t.Errorf("finalCandidateDay location = %v, want %v", got.Location(), tt.start.Location())
 			}
 		})
 	}
@@ -347,7 +347,7 @@ func TestResolveEventStartTime(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := resolveEventStartTime(eventStartTime(tt.start, tt.numDays), tt.now)
+			got := resolveEventStartTime(finalCandidateDay(tt.start, tt.numDays), tt.now)
 			if !got.Equal(tt.want) {
 				t.Errorf("resolveEventStartTime = %v, want %v", got, tt.want)
 			}

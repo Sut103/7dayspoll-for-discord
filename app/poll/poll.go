@@ -124,23 +124,17 @@ func buildEventURL(guildID, eventID string) string {
 
 const discordEventNameMaxLength = 100
 
-// eventStartTime returns the local midnight of the final candidate day. It is
-// the day on which the guild scheduled event runs: once the scheduled start
-// time passes the event begins automatically and its start time can no longer
-// be updated after the date is decided, so the event is placed on the final
-// candidate day.
-func eventStartTime(start time.Time, numDays int) time.Time {
+// The event is placed on the final candidate day because once its scheduled
+// start time passes it begins automatically, and its start time can no longer
+// be updated after the date is decided.
+func finalCandidateDay(start time.Time, numDays int) time.Time {
 	days := getDays(start, numDays)
-	finalCandidateDay := days[len(days)-1]
-	return time.Date(finalCandidateDay.Year(), finalCandidateDay.Month(), finalCandidateDay.Day(), 0, 0, 0, 0, start.Location())
+	day := days[len(days)-1]
+	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, start.Location())
 }
 
-// resolvePollEventSchedule returns the guild scheduled event's start and end
-// on the final candidate day. An omitted start-time means 00:00 and an
-// omitted end-time means 23:59:59. Values are validated the same way as in
-// /poll-edit.
 func resolvePollEventSchedule(opts *pollOptions) (start, end time.Time, err error) {
-	finalDay := eventStartTime(opts.Start, opts.NumDays)
+	finalDay := finalCandidateDay(opts.Start, opts.NumDays)
 	endOfDay := time.Date(finalDay.Year(), finalDay.Month(), finalDay.Day(), 23, 59, 59, 0, finalDay.Location())
 	if start, err = atClock(finalDay, pollTimeOption(opts, "start-time"), finalDay); err != nil {
 		return time.Time{}, time.Time{}, err
